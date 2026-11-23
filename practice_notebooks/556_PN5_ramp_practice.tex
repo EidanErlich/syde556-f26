@@ -1,0 +1,417 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.85in,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{
+  compat=1.18,
+  every axis/.append style={grid=major, grid style={gray!25}, tick label style={font=\footnotesize},
+    label style={font=\small}, title style={font=\small}, legend style={font=\scriptsize}},
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{SYDE 556/750 \qquad Ramp practice}
+\rhead{Symbols and the Semantic Pointer Architecture}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\newcommand{\CC}{\circledast}
+\newcommand{\inv}[1]{\widetilde{#1}}
+
+\newtcolorbox{idea}{colback=gray!8,colframe=gray!55,boxrule=0.4pt,left=5pt,right=5pt,top=2pt,bottom=2pt,arc=1pt,fonttitle=\bfseries\small,title=Idea for this section}
+\newtcolorbox{trythis}{colback=orange!6,colframe=orange!60!black,boxrule=0.4pt,left=5pt,right=5pt,top=2pt,bottom=2pt,arc=1pt}
+
+\setlist[enumerate]{leftmargin=1.6em,itemsep=6pt,topsep=4pt}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Practice set: one idea at a time}\\[2pt]
+{\large Symbols and the Semantic Pointer Architecture (Lectures 10--11 and PN5)}\\[4pt]
+{\normalsize Questions. Solutions are in a separate file. Leave that file closed.}
+\end{center}
+
+\subsection*{How to use this}
+
+Test 5 is Thursday, Nov 26, in the last 30 minutes of class. It is closed book and worth 20 marks. It covers Practice Notebook 5 and Lectures 10 and 11. Spatial semantic pointers, which start that day, are Test 6.
+
+Part A rebuilds the two earlier tools this material sits on: the dot product, and the integrator recipe. Part B is the new material, one idea at a time. Part C puts two ideas in each question. Part D is a 30-minute paper. \texttt{556\_PN5\_practice\_test.pdf} is a second paper, with different numbers. Do Part D before you open that one.
+
+\begin{enumerate}[leftmargin=1.4em]
+\item Read the idea box. Attempt the first question for about ten minutes.
+\item Open the solution for that question only. Read the working, close the file, and rewrite the answer on a blank page.
+\item Attempt the second question with the solutions closed. If it fails, the gap is the idea. Restate the idea box from memory, then try again before you read that solution.
+\item When every second question is possible from a blank page, write Part D in 30 minutes, closed book.
+\end{enumerate}
+
+\begin{trythis}
+\textbf{What a complete answer has.}
+(1) The operation is named: bundle ($+$), bind ($\CC$), unbind (bind with the involution), or cleanup (largest dot product).
+(2) A similarity is a dot product. Say whether the vector was normalized.
+(3) For a memory, give $A$ and $B$, not only the Nengo numbers you typed in.
+(4) For a ``why'', name the mechanism: the noise term in the unbinding, the radius, the sign of $A$, the low GPi channel, shallow versus deep semantics.
+\end{trythis}
+
+\textbf{Conventions.}
+Similarity means the dot product. For unit vectors, $\langle a, b\rangle = \cos\theta$.
+Circular convolution $z = x \CC y$ is
+\[
+z_i = \sum_{j=0}^{d-1} x_j \, y_{(i-j)\bmod d}.
+\]
+The involution $\inv{x}$ keeps the first component and reverses the rest, $(x_0, x_{d-1}, \ldots, x_1)$. It is the exact inverse of $x$ when $x$ is unitary, and an approximate inverse otherwise. The identity element of $\CC$ is $e_0 = (1, 0, \ldots, 0)$.
+A vector $x$ is \emph{unitary} when $\|y \CC x\| = \|y\|$ for every $y$.
+``Normalized'' means divide by the norm. If a question does not say normalized, do not divide.
+Cleanup returns the vocabulary item with the largest dot product with the query.
+A \texttt{spa.State} feedback value is the Nengo transform $A'$, not the continuous-time $A$. On a synapse $\tau$, $A = (A' - I)/\tau$. An input transform $B'$ on that same synapse has $B = B'/\tau$.
+Leave $e$ and roots symbolic unless a decimal is asked.
+
+%=====================================================================
+\part*{Part A \quad Pieces of earlier tests that PN5 uses}
+%=====================================================================
+
+\section{A dot product is a question you ask a vector}
+
+\begin{idea}
+$\langle B, X\rangle$ answers ``how much of the unit vector $X$ is in $B$?''. Orthogonal unit vectors are invisible to each other. If $v_1, \ldots, v_K$ are orthonormal, then $\bigl\|\sum_i v_i\bigr\| = \sqrt{K}$, and the \emph{normalized} bundle has similarity $1/\sqrt{K}$ with each of them and similarity $0$ with any new vector orthogonal to all of them.
+\end{idea}
+
+\begin{enumerate}
+\item Let $R, G, B$ be orthonormal, and let $Y$ be a fourth unit vector orthogonal to all three. Let $s = R + G + B$ and $\hat s = s/\|s\|$. Give $\|s\|$, $\langle\hat s, R\rangle$, $\langle\hat s, B\rangle$, and $\langle\hat s, Y\rangle$. Then do the same four numbers for the \emph{unnormalized} $s$. Which of the two versions does cleanup need, if cleanup only cares which vocabulary item wins?
+\item Now $\langle R, G\rangle = 0.2$, while $\langle R, B\rangle = \langle G, B\rangle = 0$, and all three vectors are still unit length. Compute $\|R+G+B\|^2$ exactly, and the similarities of the normalized bundle to $R$ and to $B$. Why is the answer no longer $1/\sqrt{3}$ for both?
+\end{enumerate}
+
+\section{A semantic pointer in working memory is an integrator}
+
+\begin{idea}
+Feedback $A'$ on synapse $\tau$ implements $A = (A' - I)/\tau$. Input transform $B'$ on the same synapse implements $B = B'/\tau$. So $A' = 1$ is a perfect integrator, $\dot x = Bu$. Feedback below $1$ is a leak. Feedback above $1$ is unstable: the state grows on its own. The vector $x$ \emph{is} the stored pointer. Nothing about this recipe is special to symbols; the same $A$ and $B$ you used for a scalar integrator apply in every dimension.
+\end{idea}
+
+\begin{enumerate}
+\item Take $\tau = 0.1\,\mathrm{s}$, feedback $A' = 1$, and input transform $B' = 0.2$, both on that synapse. Give $A$ and $B$. A unit vector $u$ is presented from $t = 0$ to $t = 0.4\,\mathrm{s}$ and is then zero. Give $x(0.4)$ and $x(2)$, and the similarity of each to $u$ and to a unit vector orthogonal to $u$.
+\item Same input transform, but feedback $0.5$, and then feedback $1.2$. Give $A$ in each case. For feedback $0.5$, what is the steady state if $u$ is left on forever? Why is feedback $1.2$ unusable as a memory that should sit still after the stimulus leaves?
+\end{enumerate}
+
+\section{A transform can be linear. Binding two unknowns cannot.}
+
+\begin{idea}
+A connection \texttt{transform} is one fixed matrix. The involution is a fixed permutation matrix. Convolution \emph{with a known vector} $c$ is multiplication by a fixed circulant matrix, so it is a transform too. Convolution of \emph{two represented vectors} is bilinear: scaling both inputs scales the output by the product of the scales, and computing it needs a population that sees both factors. Cleanup is an argmax. It is not a linear map. The discrete Fourier transform is linear, which is why it disappears into the decoders, and the only nonlinear piece left in circular convolution is the element-wise product.
+\end{idea}
+
+\begin{enumerate}
+\item Classify each map as ``one transform'', ``a sum of two represented vectors'', or ``needs a nonlinear population''. (i) The involution of a state. (ii) The sum of two states. (iii) Circular convolution of two states. (iv) Cleanup against a fixed vocabulary. (v) Scale a state by $0.1$. (vi) Unbind a state with a \emph{fixed} cue $c$, that is $x \mapsto x \CC \inv{c}$.
+\item In $\mathbb{R}^2$ let $f(x, y) = x \CC y$. Show it is linear in $x$ when $y$ is held fixed, and show it is not linear in the pair: compare $f(2x, 2y)$ with $2f(x, y)$ for $x = y = (1, 0)$. What does that second fact cost, in neurons, if both factors have dimension $256$? Use the lecture's count of about $100$ neurons per scalar product.
+\end{enumerate}
+
+\section{Random unit vectors get out of each other's way}
+
+\begin{idea}
+Two independent uniform unit vectors in $\mathbb{R}^d$ have dot product of mean $0$ and variance exactly $1/d$, so the standard deviation is $1/\sqrt{d}$. ``High dimensional'' means this standard deviation is small next to the similarities you care about, which are order $1$ for a copy of a symbol and order $1/\sqrt{K}$ for a bundle of $K$ symbols. PN5 takes $d \ge 256$ as the working range for the algebra, and $d = 32$ only for the neural demo, where it is large enough for the dynamics and not large enough for the vectors to look orthogonal.
+\end{idea}
+
+The points are the measured standard deviation of the dot product of two random unit vectors ($4000$ pairs, seed $556$). The curve is $1/\sqrt{d}$.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{loglogaxis}[width=0.82\textwidth, height=5.4cm,
+  xlabel={dimension $d$}, ylabel={std of $\langle x, y\rangle$},
+  legend pos=south west, legend cell align=left]
+  \addplot[blue!70!black, only marks, mark=*, mark size=2pt] table[x=d, y=std] {pn5_data/dot_std.dat};
+  \addplot[black, thick, dashed] table[x=d, y=theory] {pn5_data/dot_std.dat};
+  \legend{measured, $1/\sqrt{d}$}
+\end{loglogaxis}
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}
+\item Read the standard deviation off the curve at $d = 16$, $64$, $256$, and $1024$, and check each against $1/\sqrt{d}$. A dot product of $0.25$ is observed. How many standard deviations is that at $d = 256$, and at $d = 16$? At which of those two dimensions would you believe the two vectors are genuinely related?
+\item You want a \emph{random} pair to land inside $\pm 0.1$ about $95\%$ of the time, which is about $\pm 2$ standard deviations. What $d$ does that require? A simulation with this seed put the following fractions inside $\pm 0.1$: $d = 16$ gives $0.29$, $d = 64$ gives $0.58$, $d = 256$ gives $0.90$, $d = 1024$ gives $0.999$. Does $d = 256$ meet the $95\%$ target?
+\end{enumerate}
+
+%=====================================================================
+\part*{Part B \quad PN5 and Lectures 10--11, one idea at a time}
+%=====================================================================
+
+\section{A noisy copy, and when it stops looking like itself}
+
+\begin{idea}
+Add independent noise of variance $\sigma^2$ to each component of a unit vector, then renormalize. The noise has energy about $d\sigma^2$ and the original vector has energy $1$, so the similarity of the normalized result to the original is about
+\[
+\langle \hat v_{\mathrm{noisy}}, v\rangle \approx \frac{1}{\sqrt{1 + d\sigma^2}}.
+\]
+A \emph{different} random unit vector still has typical size $1/\sqrt{d}$. You can recognize the copy while the first number is several times the second.
+\end{idea}
+
+\begin{enumerate}
+\item Derive the approximation in two or three lines (energy of the noise, then divide). Evaluate it at $d = 256$ for $\sigma = 0$, $0.1$, $0.3$, and $1$.
+\item At $d = 256$ a different random unit vector has standard deviation $1/16 = 0.0625$. At which of those four noise levels can you still tell the noisy copy from a different symbol? Repeat the $\sigma = 0.3$ evaluation at $d = 1024$. The ratio of the copy's similarity to the distractor standard deviation is about $1/\sigma$ once $d\sigma^2$ is large. Does raising the dimension rescue a large per-component noise?
+\end{enumerate}
+
+\section{Bundling, and how many symbols fit}
+
+\begin{idea}
+Bundling is addition. The normalized bundle of $K$ nearly orthogonal unit vectors has similarity about $1/\sqrt{K}$ with each constituent, and similarity of standard deviation $1/\sqrt{d}$ with anything else. Constituents fall into the noise when $K$ approaches $d$. This is the same limitation as a person who cannot keep an arbitrary number of items in mind: the algebra gets worse as the sum gets longer, instead of failing all at once.
+\end{idea}
+
+\begin{enumerate}
+\item A vocabulary has \texttt{CIRCLE}, \texttt{SQUARE}, \texttt{TRIANGLE}, \texttt{RED}, \texttt{GREEN}, \texttt{BLUE}, all random unit vectors in $d = 256$. Predict the six similarities of the normalized bundle $\mathrm{CIRCLE} + \mathrm{SQUARE} + \mathrm{TRIANGLE}$ to that vocabulary. Which cleanup answer does the bundle give if you ask ``is this a colour?'' by comparing with the six items?
+\item Using $1/\sqrt{K}$ and $1/\sqrt{d}$ at $d = 256$, compute the predicted constituent similarity at $K = 4$, $16$, $64$, and $256$. What is the largest $K$ with $1/\sqrt{K} \ge 2/\sqrt{d}$? What has gone wrong, in one sentence, at $K = d$?
+\end{enumerate}
+
+\section{Addition does not bind}
+
+\begin{idea}
+$x + y$ is similar to $x$ and to $y$. Binding has to \emph{destroy} that similarity, and be approximately reversible, and keep the dimension. In $\mathbb{R}^4$ the shift $q = (0, 1, 0, 0)$ is unitary: $x \CC q$ is $(x_3, x_0, x_1, x_2)$, a rotation of the components, so lengths are preserved and the involution is an exact inverse. Use the definition
+\[
+\begin{aligned}
+(a \CC b)_0 &= a_0 b_0 + a_1 b_3 + a_2 b_2 + a_3 b_1,\\
+(a \CC b)_1 &= a_0 b_1 + a_1 b_0 + a_2 b_3 + a_3 b_2,\\
+(a \CC b)_2 &= a_0 b_2 + a_1 b_1 + a_2 b_0 + a_3 b_3,\\
+(a \CC b)_3 &= a_0 b_3 + a_1 b_2 + a_2 b_1 + a_3 b_0.
+\end{aligned}
+\]
+\end{idea}
+
+Let $p = (1, 0, 0, 0)$, $q = (0, 1, 0, 0)$, $r = (0, 0, 1, 0)$.
+
+\begin{enumerate}
+\item Compute $p \CC q$, $q \CC q$, and $r \CC r$. Compute $\inv{q}$, and check $q \CC \inv{q}$ and $(p \CC q) \CC \inv{q}$.
+\item Let $s_{+} = p + r$ and $s_{\CC} = (p \CC q) + \bigl(r \CC (q \CC q)\bigr)$. Give the dot products of $s_{+}$ with $p$, $q$, and $r$. Unbind $s_{\CC}$ with $\inv{q}$ and give the dot products of the result with $p$, $q$, and $r$. Which of the two vectors can answer ``what was bound to $q$?'', and what is the answer?
+\end{enumerate}
+
+\section{Circular convolution, counted carefully}
+
+\begin{idea}
+The sum above is $d^2$ products. In the Fourier domain it is an element-wise product,
+\[
+x \CC y = \mathcal{F}^{-1}\!\left\{\mathcal{F}\{x\} \cdot \mathcal{F}\{y\}\right\},
+\]
+which is $d$ complex products. Both Fourier transforms are fixed linear maps, so a neural implementation pays for them by changing decoders, and pays neurons only for the $d$ products. Circular convolution is commutative and associative, and it distributes over addition. Those three facts are the whole of the sentence algebra.
+\end{idea}
+
+\begin{enumerate}
+\item Compute $(1, 2, 0, -1) \CC (1, 0, 1, 0)$ from the sum. Then compute its dot product with each input. Why is ``the binding is dissimilar to both inputs'' a bad description of \emph{this} result, and at what kind of dimension does the description become true?
+\item For $d = 256$, how many real products does the naive sum use? At about $100$ neurons per product, how many neurons is that? How many complex products does the Fourier form use, and which part of that form costs no extra neurons? Why is the network for $x \CC y$ still nonlinear?
+\end{enumerate}
+
+\section{Unbinding leaves a noise term}
+
+\begin{idea}
+Because $\CC$ distributes over $+$,
+\[
+\bigl(a \CC b + c \CC d\bigr) \CC \inv{a}
+= (a \CC \inv{a}) \CC b + (c \CC d \CC \inv{a}).
+\]
+If $a$ is unitary, the first piece is exactly $b$. The second piece is a vector that matches nothing in the vocabulary, so its dot product with every vocabulary item is small when $d$ is large. The unbinding is \emph{similar to} $b$, not equal to $b$. Cleanup throws away that small piece by picking the best vocabulary item.
+\end{idea}
+
+\begin{enumerate}
+\item Take $a = (1, 2, 0, -1)$. Write $\inv{a}$. This $a$ is not unitary. Using $a \CC b = (1, 1, 1, 1)$ for $b = (1, 0, 1, 0)$ from the previous section, compute $(a \CC b) \CC \inv{a}$. Is the result a multiple of $b$? What does this warn you about using the involution on a short, structured vector?
+\item Let $S = \mathrm{COLOR} \CC \mathrm{RED} + \mathrm{SHAPE} \CC \mathrm{CIRCLE}$, with unitary vocabulary vectors, and expand $S \CC \inv{\mathrm{COLOR}}$. Name the signal and the noise. In a $d = 256$ draw (seed $556$) the dot products of this unbinding were: \texttt{COLOR} $-0.16$, \texttt{SHAPE} $-0.12$, \texttt{RED} $+0.99$, \texttt{BLUE} $+0.05$, \texttt{CIRCLE} $-0.05$, \texttt{SQUARE} $-0.08$. What does cleanup return, and why is the $\mathrm{RED}$ entry $0.99$ rather than $1$?
+\end{enumerate}
+
+\section{Sentences are role--filler bindings, added}
+
+\begin{idea}
+Roles and fillers are vectors in the same space. A sentence is a sum of bindings. Asking a question is unbinding with the role, then cleanup. Nesting is a binding whose filler is itself a sentence. The same vector is used twice without confusion because the two copies are bound to different roles: that is the problem of two.
+\end{idea}
+
+\begin{enumerate}
+\item Write vector expressions for (i) a red square and a blue circle, (ii) ``the dog chases the cat'', (iii) ``the little star is beside the big star''. For (iii), the two stars have to stay distinct.
+\item Let $S = \mathrm{DOG} \CC \mathrm{SUBJ} + \mathrm{CAT} \CC \mathrm{OBJ} + \mathrm{CHASE} \CC \mathrm{VERB}$. Expand $S \CC \inv{\mathrm{OBJ}}$ under exact unbinding (unitary roles, drop nothing yet) and say what cleanup returns. Then write ``Anne knows that Bill likes Dave'' as a nested sum. Which two unbindings answer ``who does Bill like?'', and what do they return if every inverse is exact?
+\end{enumerate}
+
+\section{Cleanup is what makes the algebra look symbolic}
+
+\begin{idea}
+The unbinding result is $\mathrm{filler} + \mathrm{noise}$. Against a fixed unit filler the signal dot product is about $1$. Each of the other $M - 1$ bindings contributes a distractor dot product of standard deviation about $1/\sqrt{d}$, so $M - 1$ of them give standard deviation about $\sqrt{(M-1)/d}$. Cleanup takes the maximum over the vocabulary. It is reliable when $1$ is several times that standard deviation, and it fails gracefully as $d$ falls or $M$ grows: accuracy drops, it does not collapse at a sharp count.
+\end{idea}
+
+Each point is $100$ random bundles, a vocabulary of $20$ fillers, seed $556$. A trial is correct when cleanup of the unbinding with the first role returns that role's filler.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=0.84\textwidth, height=5.6cm, xmin=0, xmax=530, ymin=0, ymax=1.05,
+  xlabel={dimension $d$}, ylabel={cleanup accuracy},
+  legend pos=south east, legend cell align=left]
+  \addplot[blue!70!black, very thick, mark=*] table[x=d, y=acc4] {pn5_data/cleanup_acc.dat};
+  \addplot[red!70!black, very thick, mark=square*] table[x=d, y=acc12] {pn5_data/cleanup_acc.dat};
+  \legend{$M = 4$ roles, $M = 12$ roles}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}
+\item Read the two curves. At which plotted $d$ does the $4$-role bundle first exceed accuracy $0.95$? The $12$-role bundle? PN5's checkpoint says accuracy approaches $1$ as $d$ grows past about $256$. For which of these two curves is that checkpoint the right description, and for which is it conservative?
+\item Compute $\sqrt{(M-1)/d}$ for $M = 4$ at $d = 16$ and at $d = 256$. Why does the $12$-role curve reach high accuracy later? Your explanation should use the noise term from the previous section, not a new mechanism.
+\end{enumerate}
+
+\section{Unitary vectors keep lists from exploding}
+
+\begin{idea}
+$x$ is unitary when binding with $x$ never changes a length: $\|y \CC x\| = \|y\|$ for every $y$. In the Fourier domain that is $|\mathcal{F}\{x\}_k| = 1$ for every $k$, so $\inv{x}$ is the exact inverse, because inverting a complex number of magnitude $1$ is the same as conjugating it, and the involution conjugates the transform. Integers and list positions are repeated bindings with one unitary vector,
+\[
+\mathrm{POS}_k = \underbrace{\mathrm{POS} \CC \cdots \CC \mathrm{POS}}_{k}.
+\]
+A non-unitary vector grows or shrinks under that repetition, so later positions drown the earlier ones, or vanish.
+\end{idea}
+
+\begin{enumerate}
+\item Let $\mathrm{POS} = (0, 1, 0, 0)$. Compute $\mathrm{POS}$, $\mathrm{POS}\CC\mathrm{POS}$, $\mathrm{POS}\CC\mathrm{POS}\CC\mathrm{POS}$, and one more binding. Show $\|(1, 2, 3, 4) \CC \mathrm{POS}\| = \|(1, 2, 3, 4)\|$. How many distinct positions are there before the sequence repeats? Why is a random unitary vector in $d = 256$ usable for a list of length $7$, while this $\mathrm{POS}$ is not?
+\item State the test you would apply to a candidate $\mathrm{ONE}$ before encoding integers as $\mathrm{ONE}$, $\mathrm{ONE}\CC\mathrm{ONE}$, $\mathrm{ONE}\CC\mathrm{ONE}\CC\mathrm{ONE}$, \ldots . What goes wrong in the serial-memory model if $\mathrm{POS}$ fails that test? (Two things: the norms, and the inverse.)
+\end{enumerate}
+
+\section{Raven's matrices are ``find the transform, then apply it''}
+
+\begin{idea}
+Encode each cell as a sum of bindings. The transform that takes one cell to the next is an unbinding, $T = C_{\mathrm{next}} \CC \inv{C}$. Average the $T$'s you can form from the known cells, and bind the average onto the last known cell. The result is the prediction. The algebra is exact only if you treat the vectors as unitary and you drop the residual noise; the real model then cleans up. The procedure is the whole idea.
+\end{idea}
+
+Assume exact unbinding, unitary vectors, and that $\CC$ is commutative. Drop residual noise. Let $\mathrm{TWO} = \mathrm{ONE} \CC \mathrm{ONE}$ and
+\begin{align*}
+C_1 &= \mathrm{ONE} \CC \mathrm{TRI},\\
+C_2 &= \mathrm{ONE} \CC \mathrm{TRI} + \mathrm{ONE} \CC \mathrm{CIR},\\
+C_3 &= \mathrm{TWO} \CC \mathrm{TRI}.
+\end{align*}
+
+\begin{enumerate}
+\item Simplify $T = C_2 \CC \inv{C_1}$. You should finish at $e_0 + \mathrm{CIR} \CC \inv{\mathrm{TRI}}$.
+\item Simplify $C_4 = C_3 \CC T$. State the rule, in words, that this $T$ copied from the first row onto the second row.
+\end{enumerate}
+
+\section{Jackendoff's four challenges, and what fails them}
+
+\begin{idea}
+The binding problem: red goes with the square and not with the circle. The problem of two: one predicate, two copies, as in ``the little star beside the big star''. The problem of variables: a rule with a slot, such as ``red $+$ a noun''. Working memory versus long-term memory: the same sentence has to exist as neural activity and as synaptic weights. Vector symbolic algebras answer the first three with $\CC$, with roles, and with unbinding against an inverse. The fourth is the NEF: activity is the current vector, weights are the transform that stores or recalls it. LISA (synchrony of localist groups) and the neural blackboard (switchboards onto localist word assemblies) are the attempts that do not survive a neuron count.
+\end{idea}
+
+\begin{enumerate}
+\item For each of the four challenges, give the one-line VSA or NEF answer. Write the vector for ``red $x$, and $x$ is a ball'' using $\mathrm{RULE} = \mathrm{RED} \CC \mathrm{NOUN}$ and $\mathrm{VAR} = \mathrm{BALL} \CC \inv{\mathrm{NOUN}}$, and simplify $\mathrm{RULE} \CC \mathrm{VAR}$. Where did you use commutativity? What should $\mathrm{VAR}$ be if the binding operator does not commute?
+\item Give one quantitative reason LISA cannot be the brain's binding mechanism, and one quantitative reason the blackboard cannot. ``It is localist'' can be one of them only if you also say why the neuron count, not only the coding style, is the problem. The lecture's counts: on the order of $10^{16}$ propositions from $10^4$ symbols for a synchrony code, and about $5\times 10^8$ neurons for the blackboard on a small vocabulary.
+\end{enumerate}
+
+\section{Shallow semantics and deep semantics}
+
+\begin{idea}
+A symbol grounds in the world when the vehicle is produced by compressing the thing it refers to, and can be decompressed part of the way back. That vehicle is a semantic pointer. Its deep semantics are what you get by dereferencing: running the sensory hierarchy backward is mental imagery, and running a motor hierarchy forward turns ``reach the bottle'' into muscle commands. Shallow semantics are relations among arbitrary labels. A random vector assigned to \texttt{TREE}, and a word2vec vector with $\mathrm{WOMAN} + (\mathrm{KING} - \mathrm{MAN}) \approx \mathrm{QUEEN}$, are shallow. They support analogy. They do not support imagery. \texttt{nengo.spa} draws random vectors. It implements the algebra and the control, not the sensory compression. The pointers in those demos are not deep.
+\end{idea}
+
+\begin{enumerate}
+\item Classify each representation as shallow or deep, with a reason: (i) a random unit vector stored under the name \texttt{TREE}; (ii) the word2vec arithmetic above; (iii) the top layer of a visual hierarchy whose input was a photograph of a tree. Which of the three can be dereferenced to something that looks like a tree, and what do you do, mechanically, to dereference it?
+\item Draw the two directions in one sentence each: perception, and action. Why does the lecture say these are the same kind of map, reversed? What does \texttt{nengo.spa} omit, and which part of the SPA does it still let you build?
+\end{enumerate}
+
+\section{Action selection is a soft argmax in the basal ganglia}
+
+\begin{idea}
+An action is a route: a movement, a shift of attention, a write into working memory. Utilities $Q(s, a)$ score the actions in the current state. The basal ganglia select the largest. The substantia nigra compacta, which dies in Parkinson's disease, supplies the dopamine that lets actions start; the striatum, which dies in Huntington's disease, is what suppresses the actions that should not run. In the lecture's sketch the GPi output is low on the selected channel and high on the others, because the selected channel is the one that was inhibited, and that low output disinhibits the thalamus. A hand-built lateral-inhibition network can also take a max, but a self-excitation that is too large (the lecture's example is $0.5$ rather than $0.1$) latches onto the previous winner. That hysteresis is the failure mode the basal ganglia circuitry is there to avoid.
+\end{idea}
+
+\begin{enumerate}
+\item Utilities for home, wander, food, and flee are $0.3$, $0.5$, $0.9$, $0.4$. Which action is selected? Write the lecture's four-component GPi sketch for that choice (low on the selected channel). In one sentence each: why Parkinson's makes actions fail to start, and why Huntington's releases actions that should have stayed inhibited. Name the structure that is lost in each disease.
+\item Lateral inhibition uses a self-weight $e = 0.1$ and off-diagonal weights $-1$. Someone sets $e = 0.5$ and reports that the selection no longer follows the larger utility. What is that failure called, and why is it fatal for a controller that has to switch? Why is ``the utilities were all large'' a second, separate failure of this circuit, even with a sensible $e$?
+\end{enumerate}
+
+\section{Serial memory: positions, recency, and primacy}
+
+\begin{idea}
+A list is a sum of bindings of items with position vectors, and the position vectors are the powers of one unitary vector. Recall of position $k$ is an unbinding with $\inv{\mathrm{POS}_k}$, followed by cleanup. Subtracting each item you have already recalled stops it from winning the next cleanup. A leaky integrator (feedback below $1$, continuous-time $A < 0$) keeps recent items large: the recency effect. A growing integrator (feedback above $1$, $A > 0$) has amplified the early items for longer: the primacy effect. The lecture assigns the recency memory to prefrontal cortex and the primacy memory to hippocampus. Adding the two relative-strength curves makes the ends of the list stronger than the middle, which is the serial-position effect.
+\end{idea}
+
+Item $7$ was just presented and item $1$ was presented six steps earlier. Each curve is normalized to sum to $1$. ``Combined'' is those two curves added and normalized again. The rate is $0.55\,\mathrm{s}^{-1}$ on both memories.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=0.84\textwidth, height=5.6cm, xmin=0.5, xmax=7.5, ymin=0, ymax=0.5,
+  xlabel={list position}, ylabel={relative strength},
+  xtick={1,...,7}, legend pos=north east, legend cell align=left]
+  \addplot[blue!70!black, very thick, mark=*] table[x=pos, y=recency] {pn5_data/serial_strength.dat};
+  \addplot[red!70!black, very thick, mark=square*] table[x=pos, y=primacy] {pn5_data/serial_strength.dat};
+  \addplot[black, very thick, mark=triangle*] table[x=pos, y=combined] {pn5_data/serial_strength.dat};
+  \legend{recency, primacy, combined}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}
+\item Write $M = \sum_{i=1}^{3} \mathrm{ITEM}_i \CC \mathrm{POS}_i$ with $\mathrm{POS}_i$ the $i$-fold binding of a unitary $\mathrm{POS}$. Write the unbinding that recalls item $2$, and the cleanup. Why do you subtract the recalled item from $M$ before recalling item $3$? What fails in that subtraction if you forgot to clean up first?
+\item From the plot, give the combined strength at the ends and in the middle, approximately. Which feedback, $0.5$ or $1.2$, produces the blue curve, and which produces the red? Name the brain area the lecture attaches to each. Why does the black curve make positions $1$ and $7$ easier to recall than position $4$, if cleanup fails when the signal is too small relative to the other bindings?
+\end{enumerate}
+
+\section{From the algebra to a controlled network}
+
+\begin{idea}
+\texttt{nengo.spa} is still an NEF network: a \texttt{State} is ensembles, an \texttt{Input} is a node, and \texttt{*} is a circular-convolution network. Cortical actions such as \texttt{conv = colour * shape} and \texttt{out = conv * \textasciitilde cue} run all the time; they are routes, not decisions. The basal ganglia decide which route is open. Spaun is that architecture at brain scale: vision compresses the display into pointers, a small set of modules (working memory, action selection, reward) is reused, and motor pointers decompress into an arm. The same neurons do digit recognition, copy drawing, addition by counting, and the Raven's-style pattern completion, without being rewired between tasks. The action-selection system, driven by working memory and reward, is what makes that possible.
+\end{idea}
+
+\begin{enumerate}
+\item For \texttt{conv = colour * shape} and \texttt{out = conv * \textasciitilde cue}, take colour $= \mathrm{RED}$, shape $= \mathrm{CIRCLE}$, cue $= \mathrm{CIRCLE}$. What is \texttt{out} similar to, under exact unbinding? What does \texttt{\textasciitilde} denote? Why does the convolution introduce an extra population, rather than a transform on \texttt{colour} alone?
+\item Name the compression at Spaun's input and the decompression at its output. What signal drives the action selection? Give two tasks the published model performs with one network. Why is ``we did not rewire it'' a stronger claim than ``a decoder was trained for this task''?
+\end{enumerate}
+
+%=====================================================================
+\part*{Part C \quad Questions that each use two ideas}
+%=====================================================================
+
+\begin{trythis}
+These are allowed to feel like the test. Attempt all four before opening their solutions.
+\end{trythis}
+
+\begin{enumerate}
+\item \textbf{More roles, more dimension.} From the cleanup figure, the $4$-role curve is already at $0.98$ by $d = 64$, and the $12$-role curve reaches $1.00$ only at $d = 256$. The distractor standard deviation scales as $\sqrt{(M-1)/d}$. By what factor must $d$ grow to keep that standard deviation the same when $M$ goes from $4$ to $12$? Compare the factor with $256/64$. Why is the comparison only a scaling check, not a prediction of the accuracy itself?
+\item \textbf{A sentence, stored, then queried.} $S = \mathrm{RED} \CC \mathrm{SQUARE} + \mathrm{BLUE} \CC \mathrm{CIRCLE}$ is the state of an integrator with feedback $0.5$ and $\tau = 0.1\,\mathrm{s}$. Give $A$. The stimulus ends at $t = 0$, with $S$ loaded. You unbind with $\inv{\mathrm{RED}}$ at $t = 0$ and again at $t = 1\,\mathrm{s}$. What is the same about the two unbindings, and what has changed? Why is this a different failure from ``too many roles in the sum''?
+\item \textbf{Primacy helps cleanup.} Positions are bound correctly, and feedback $1.2$ has made the coefficient of item $1$ about twice the coefficient of item $4$. Unbinding is exact. Why does cleanup of item $1$ still have an easier job? What would flip that advantage?
+\item \textbf{Four short answers.} (a) Why is $+$ the wrong operator for ``red square'', even though it is the right operator for ``red square and blue circle'' taken as a collection of two bindings? (b) Why must $\mathrm{POS}$ be unitary in the serial-memory model? (c) Why is the selected basal-ganglia channel the \emph{low} channel at GPi? (d) A random vector passes every algebraic test in PN5 and still fails to be a semantic pointer. Which test does it fail?
+\end{enumerate}
+
+%=====================================================================
+\part*{Part D \quad Practice paper (30 minutes, 20 marks, closed book)}
+%=====================================================================
+
+\textit{Write answers on separate paper. This is not the same paper as \texttt{556\_PN5\_practice\_test.pdf}.}
+
+\begin{enumerate}
+\item \textbf{Bind and unbind} [4]. Let $a = (1, 0, 1, 0)$ and $b = (0, 1, 0, 0)$.
+\begin{enumerate}[label=(\alph*)]
+\item {}[2] Compute $a \CC b$ and $\inv{b}$.
+\item {}[2] Compute $(a \CC b) \CC \inv{b}$. Why was the recovery exact? Which property of $b$ did the work?
+\end{enumerate}
+\item \textbf{A sentence with two copies} [4].
+\begin{enumerate}[label=(\alph*)]
+\item {}[2] Write a vector for ``the little star is beside the big star''. The two stars must be recoverable separately.
+\item {}[2] Unbind your vector with the inverse of the first object's role, then with the inverse of the type role. What does exact arithmetic return, and what does cleanup return if a small residual is left?
+\end{enumerate}
+\item \textbf{Capacity} [4]. Random unit vectors in $d = 64$.
+\begin{enumerate}[label=(\alph*)]
+\item {}[2] Give the standard deviation of the dot product of two random unit vectors. A normalized bundle of $K$ orthogonal items has constituent similarity $1/\sqrt{K}$. What is the largest integer $K$ with this similarity at least three times the standard deviation?
+\item {}[2] A noisy copy at $\sigma = 0.3$ has similarity about $1/\sqrt{1 + d\sigma^2}$. Evaluate it at this $d$ and compare it with the standard deviation from (a). Can you still recognize the copy?
+\end{enumerate}
+\item \textbf{Two memories} [5]. $\tau = 0.1\,\mathrm{s}$ on the feedback and on the input. The input transform is $B' = 0.2$. \texttt{CAT} is presented on $[0, 0.4)$ and \texttt{DOG} on $[0.4, 0.8)$, then the input is zero. The two pointers are orthonormal.
+\begin{enumerate}[label=(\alph*)]
+\item {}[2] Feedback $A' = 1$. Give $A$, $B$, and $x(0.8)$.
+\item {}[2] Feedback $A' = 0.5$. Give $A$, and the steady state if \texttt{CAT} were left on forever. At $t = 0.8$, which coefficient is larger, and why?
+\item {}[1] Sketch the two similarities for feedback $1$ on $0 \le t \le 1.5\,\mathrm{s}$.
+\end{enumerate}
+\item \textbf{Control and meaning} [3].
+\begin{enumerate}[label=(\alph*)]
+\item {}[1] Utilities $0.2$, $0.7$, $0.65$, $0.4$. Which action is selected, and what does the GPi sketch look like?
+\item {}[1] Why is $\mathrm{WOMAN} + (\mathrm{KING} - \mathrm{MAN}) \approx \mathrm{QUEEN}$ shallow?
+\item {}[1] What do you clamp, and which way do you run the network, to get mental imagery?
+\end{enumerate}
+\end{enumerate}
+
+\textbf{Bonus} [2]. $\mathrm{RULE} = \mathrm{RED} \CC \mathrm{NOUN}$ and $\mathrm{VAR} = \mathrm{BALL} \CC \inv{\mathrm{NOUN}}$. Simplify $\mathrm{RULE} \CC \mathrm{VAR}$. Which of Jackendoff's challenges is this, and where did commutativity get used?
+
+\vspace{8pt}
+Mark Part D yourself against the solutions, and redo every section from Parts A--C where you lost a mark.
+
+\end{document}

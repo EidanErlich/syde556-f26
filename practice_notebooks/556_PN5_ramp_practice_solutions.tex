@@ -1,0 +1,747 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.85in,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{
+  compat=1.18,
+  every axis/.append style={grid=major, grid style={gray!25}, tick label style={font=\footnotesize},
+    label style={font=\small}, title style={font=\small}, legend style={font=\scriptsize}},
+}
+\definecolor{cA}{HTML}{1F77B4}
+\definecolor{cB}{HTML}{FF7F0E}
+\definecolor{cC}{HTML}{2CA02C}
+\definecolor{cD}{HTML}{D62728}
+\definecolor{cE}{HTML}{9467BD}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{SYDE 556/750 \qquad Ramp practice}
+\rhead{Solutions}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\newcommand{\CC}{\circledast}
+\newcommand{\inv}[1]{\widetilde{#1}}
+\newcommand{\ans}[1]{\par\vspace{4pt}{\bfseries #1}\quad}
+
+\newtcolorbox{result}{colback=Green!6,colframe=Green!50!black,boxrule=0.5pt,left=4pt,right=4pt,top=2pt,bottom=2pt,arc=1pt}
+\newtcolorbox{trap}{colback=red!4,colframe=red!50!black,boxrule=0.4pt,left=4pt,right=4pt,top=2pt,bottom=2pt,arc=1pt,fonttitle=\bfseries\small,title=Where marks are usually lost}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Ramp practice solutions}\\[2pt]
+{\large Symbols and the Semantic Pointer Architecture}\\[4pt]
+Open a solution only after attempting that question. Each green box is the result.\\
+Curves come from \texttt{pn5\_data/make\_data.py} (seed $556$, Nengo~4.1 where a network is named).
+\end{center}
+
+%=====================================================================
+\part*{Part A}
+%=====================================================================
+
+\section{A dot product is a question you ask a vector}
+
+\ans{Q1}
+$\|s\|^2 = 3$, so $\|s\| = \sqrt{3}$. Then $\langle\hat s, R\rangle = \langle\hat s, B\rangle = 1/\sqrt{3}$ and $\langle\hat s, Y\rangle = 0$.
+
+Unnormalized: $\langle s, R\rangle = \langle s, B\rangle = 1$ and $\langle s, Y\rangle = 0$, with $\|s\| = \sqrt{3}$.
+
+Cleanup only needs the argmax. Both versions rank $R$, $G$, and $B$ in a tie, ahead of $Y$. Normalizing does not change the winner. It does change the value you would compare with a threshold.
+\begin{result}
+Normalized similarities $1/\sqrt{3}$, $1/\sqrt{3}$, $0$. Unnormalized dots $1$, $1$, $0$. Same winner.
+\end{result}
+
+\ans{Q2}
+\[
+\|R+G+B\|^2 = 3 + 2\langle R, G\rangle = 3.4.
+\]
+$\langle s, R\rangle = 1.2$ and $\langle s, B\rangle = 1$, so the normalized similarities are
+\[
+\frac{1.2}{\sqrt{3.4}} = \frac{6\sqrt{85}}{85} \approx 0.651
+\qquad\text{and}\qquad
+\frac{1}{\sqrt{3.4}} \approx 0.542.
+\]
+$R$ and $G$ are not orthogonal, so each borrows some of the other's length, and $B$ does not. The $1/\sqrt{K}$ rule needs orthogonality.
+\begin{trap}
+Quoting $1/\sqrt{3}$ after being told $\langle R, G\rangle = 0.2$. The norm uses the cross term $2\langle R, G\rangle$.
+\end{trap}
+
+\section{A semantic pointer in working memory is an integrator}
+
+\ans{Q1}
+$A' = 1$ gives $A = 0$. $B' = 0.2$ gives $B = 0.2/0.1 = 2\,\mathrm{s}^{-1}$. So $\dot x = 2u$ while the input is on, and $\dot x = 0$ after it.
+\[
+x(0.4) = x(2) = 0.8\,u.
+\]
+Similarity to $u$ is $0.8$ at both times. Similarity to an orthogonal unit vector is $0$ at both times.
+\begin{result}
+$A = 0$, $B = 2$. The pointer is $0.8u$ at $t = 0.4$ and it is still $0.8u$ at $t = 2$.
+\end{result}
+
+\ans{Q2}
+Feedback $0.5$: $A = (0.5-1)/0.1 = -5\,\mathrm{s}^{-1}$. Feedback $1.2$: $A = (1.2-1)/0.1 = +2\,\mathrm{s}^{-1}$.
+
+With $B = 2$ and $A = -5$, the steady state of $\dot x = -5x + 2u$ is $x = (2/5)u = 0.4u$.
+
+Feedback $1.2$ keeps growing after the stimulus is gone, because $\dot x = 2x$ when $u = 0$. A memory that should sit still needs $A = 0$, which is feedback exactly $1$.
+\begin{trap}
+Using the feedback number as $A$. Feedback is $A'$. The leak is $(A'-1)/\tau$, which is $-5$, not $0.5$.
+\end{trap}
+
+The curves below are the exact solution for a later question ($B' = 0.1$, so $B = 1$, each item on for $0.5\,\mathrm{s}$). The same three values of $A$ are what you just computed. With feedback $1$ the two similarities hold at $0.5$. With feedback $0.5$ the first item is almost gone by $t = 1$ ($0.015$) and the second sits at $0.184$. With feedback $1.2$ the first item has been growing for longer, so at $t = 1$ it is $2.34$ against $0.86$, and by $t = 2$ those are $17.3$ and $6.35$.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.6cm}, width=0.46\textwidth, height=5.2cm]
+\nextgroupplot[xmin=0, xmax=2, ymin=-0.05, ymax=0.6, xlabel={$t$ (s)}, ylabel={similarity},
+  title={feedback $1$ and $0.5$},
+  legend style={at={(0.98,0.55)}, anchor=east, legend columns=1, font=\tiny}, legend cell align=left]
+  \addplot[cA, very thick] table[x=t, y=cat_a10] {pn5_data/memory_ode.dat};
+  \addplot[cA, dashed, thick] table[x=t, y=dog_a10] {pn5_data/memory_ode.dat};
+  \addplot[cD, very thick] table[x=t, y=cat_a05] {pn5_data/memory_ode.dat};
+  \addplot[cD, dashed, thick] table[x=t, y=dog_a05] {pn5_data/memory_ode.dat};
+  \legend{{CAT, $A'=1$}, {DOG, $A'=1$}, {CAT, $A'=0.5$}, {DOG, $A'=0.5$}}
+\nextgroupplot[xmin=0, xmax=1, ymin=-0.05, ymax=2.6, xlabel={$t$ (s)}, ylabel={similarity},
+  title={feedback $1.2$, first second}, legend pos=north west]
+  \addplot[cC, very thick] table[x=t, y=cat_a12] {pn5_data/memory_ode.dat};
+  \addplot[cB, very thick, dashed] table[x=t, y=dog_a12] {pn5_data/memory_ode.dat};
+  \legend{CAT, DOG}
+\end{groupplot}
+\end{tikzpicture}
+\end{center}
+
+\section{A transform can be linear. Binding two unknowns cannot.}
+
+\ans{Q1}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{ll}
+(i) involution & one transform (a permutation matrix)\\
+(ii) sum of two states & a sum of two represented vectors\\
+(iii) convolution of two states & nonlinear population\\
+(iv) cleanup & nonlinear population (an argmax)\\
+(v) scale by $0.1$ & one transform\\
+(vi) unbind with a fixed cue & one transform (a circulant matrix)
+\end{tabular}
+\end{center}
+(vi) is the one that gets missed. $x \CC \inv{c} = C x$ for a fixed matrix $C$ built from $c$. It becomes nonlinear only when the cue is itself a represented vector that changes.
+\begin{result}
+Fixed linear maps are transforms, including unbinding with a constant. Two live factors, or an argmax, need neurons.
+\end{result}
+
+\ans{Q2}
+With $y$ fixed, $x \mapsto x \CC y$ is multiplication by a circulant matrix, hence linear: $(x_1+x_2)\CC y = x_1\CC y + x_2\CC y$.
+
+With $x = y = (1, 0)$, which is the identity, $f(x, y) = (1, 0)$ and $f(2x, 2y) = (4, 0)$, while $2f(x, y) = (2, 0)$. Scaling both inputs scaled the output by $4$.
+
+Naive convolution at $d = 256$ is $256^2 = 65536$ products. At about $100$ neurons per product that is about $6.6\times 10^6$ neurons. The Fourier form cuts the products to $d$ complex multiplies; it does not turn the operation into a transform, because the product is still there.
+\begin{trap}
+Calling (vi) nonlinear. The cue was fixed. Also calling the sum of two states a single transform: addition of two live vectors is two connections into one ensemble, which is allowed, but it is not one matrix on one state.
+\end{trap}
+
+\section{Random unit vectors get out of each other's way}
+
+\ans{Q1}
+The standard deviations are $1/4$, $1/8$, $1/16$, and $1/32$: that is $0.250$, $0.125$, $0.0625$, $0.03125$. The measured values at seed $556$ were $0.249$, $0.124$, $0.062$, $0.031$.
+
+A dot product of $0.25$ is $0.25/0.0625 = 4$ standard deviations at $d = 256$, and $0.25/0.25 = 1$ standard deviation at $d = 16$. Believe it at $d = 256$. At $d = 16$ a random pair produces $0.25$ routinely.
+\begin{result}
+$1/\sqrt{d}$ at those four dimensions. $0.25$ is real structure at $d = 256$ and noise at $d = 16$.
+\end{result}
+
+The histograms are the same experiment. The $d = 1024$ mass sits inside $\pm 0.1$; the $d = 16$ mass does not.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=0.92\textwidth, height=5.6cm, xmin=-0.55, xmax=0.55, ymin=0, ymax=14,
+  xlabel={dot product}, ylabel={density}, legend pos=north east, legend cell align=left]
+  \addplot[cD, thick] table[x=center, y=d16] {pn5_data/dot_hist.dat};
+  \addplot[cB, thick] table[x=center, y=d64] {pn5_data/dot_hist.dat};
+  \addplot[cA, very thick] table[x=center, y=d256] {pn5_data/dot_hist.dat};
+  \addplot[cC, very thick] table[x=center, y=d1024] {pn5_data/dot_hist.dat};
+  \legend{$d=16$, $d=64$, $d=256$, $d=1024$}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\ans{Q2}
+$2/\sqrt{d} = 0.1$ gives $\sqrt{d} = 20$ and $d = 400$. The measured fraction at $d = 256$ is $0.90$, short of $95\%$. At $d = 1024$ the fraction is $0.999$, which does meet it. PN5's rule of thumb $d \ge 256$ is the start of the useful range, not a guarantee that every random pair is inside $\pm 0.1$.
+
+%=====================================================================
+\part*{Part B}
+%=====================================================================
+
+\section{A noisy copy, and when it stops looking like itself}
+
+\ans{Q1}
+The noise vector has expected energy $d\sigma^2$. The component along $v$ is about $1$, so
+\[
+\|v + \mathrm{noise}\|^2 \approx 1 + d\sigma^2,
+\]
+and after dividing by that norm the similarity is $1/\sqrt{1+d\sigma^2}$. (The cross term $2\langle v, \mathrm{noise}\rangle$ is order $\sigma$, which is small next to $d\sigma^2$ once $d$ is large.)
+
+At $d = 256$: $\sigma = 0$ gives $1$; $\sigma = 0.1$ gives $1/\sqrt{3.56} \approx 0.530$; $\sigma = 0.3$ gives $1/\sqrt{24.04} \approx 0.204$; $\sigma = 1$ gives $1/\sqrt{257} \approx 0.062$.
+\begin{result}
+$1$, $0.530$, $0.204$, $0.062$.
+\end{result}
+
+The curves are $200$ random vectors at $d = 256$. The formula sits on the measured mean. The band is the $10$th to the $90$th percentile.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=0.88\textwidth, height=6cm, xmin=0, xmax=1.2, ymin=-0.05, ymax=1.05,
+  xlabel={noise standard deviation $\sigma$}, ylabel={similarity},
+  legend pos=north east, legend cell align=left]
+  \addplot[cA, very thick] table[x=sigma, y=mean] {pn5_data/noise_sim.dat};
+  \addplot[cA, thin, dashed] table[x=sigma, y=p10] {pn5_data/noise_sim.dat};
+  \addplot[cA, thin, dashed] table[x=sigma, y=p90] {pn5_data/noise_sim.dat};
+  \addplot[black, thick, dotted] table[x=sigma, y=theory] {pn5_data/noise_sim.dat};
+  \addplot[cD, thick] table[x=sigma, y=other_abs] {pn5_data/noise_sim.dat};
+  \legend{{mean copy}, {$10$th percentile}, {$90$th percentile}, {formula}, {mean $|$other$|$}}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\ans{Q2}
+Compare $0.530$, $0.204$, and $0.062$ with the distractor standard deviation $0.0625$. At $\sigma = 0.1$ the copy is about $8$ standard deviations out, unmistakable. At $\sigma = 0.3$ it is about $3$ standard deviations out, usually recognizable. At $\sigma = 1$ the copy sits on the distractor standard deviation, so you cannot tell.
+
+At $d = 1024$ and $\sigma = 0.3$ the formula gives $1/\sqrt{1+92.16} = 1/\sqrt{93.16} \approx 0.104$, and the distractor standard deviation is $1/32 = 0.03125$. The ratio is again about $3$. Once $d\sigma^2 \gg 1$, that ratio is $1/\sigma$ and no longer improves with $d$. Raising the dimension does not rescue a large per-component noise.
+\begin{trap}
+Saying ``higher dimension always makes recognition easier.'' It makes random symbols more orthogonal. It does not put back the length that isotropic noise took away.
+\end{trap}
+
+\section{Bundling, and how many symbols fit}
+
+\ans{Q1}
+Three orthonormal shapes would each score $1/\sqrt{3} \approx 0.577$, and the three colours would score $0$. Cleanup against the six-item vocabulary returns one of the shapes (a three-way tie in the orthogonal case), never a colour. ``Is this a colour?'' is no.
+
+The bars are one draw at $d = 256$. Shapes landed at $0.599$, $0.577$, $0.585$; colours at $0.025$, $-0.019$, $0.058$.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=0.88\textwidth, height=5.4cm, ymin=-0.1, ymax=0.75,
+  ylabel={similarity to the bundle},
+  xtick={0,1,2,3,4,5},
+  xticklabels={CIRCLE, SQUARE, TRIANGLE, RED, GREEN, BLUE},
+  x tick label style={font=\small}]
+  \addplot[cA, ybar, bar width=14pt, fill=cA] table[x=i, y=sim] {pn5_data/bundle_bars.dat};
+  \addplot[black, dashed, thick, domain=-0.5:5.5, samples=2, forget plot] {0.577};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{result}
+About $0.577$ on the three shapes, about $0$ on the colours. Cleanup says ``a shape.''
+\end{result}
+
+\ans{Q2}
+$1/\sqrt{4} = 0.50$, $1/\sqrt{16} = 0.25$, $1/\sqrt{64} = 0.125$, $1/\sqrt{256} = 0.0625$. The distractor standard deviation is $1/16 = 0.0625$. Twice that is $0.125$, and $1/\sqrt{K} \ge 0.125$ for $K \le 64$. The largest such $K$ is $64$. At $K = d = 256$ the constituent similarity has fallen to the distractor standard deviation, so a member looks like a non-member.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{semilogxaxis}[width=0.88\textwidth, height=6cm, xmin=1.5, xmax=300, ymin=0, ymax=0.8,
+  xlabel={items in the bundle, $K$}, ylabel={similarity},
+  legend pos=north east, legend cell align=left]
+  \addplot[cA, very thick, mark=*] table[x=K, y=mean] {pn5_data/bundle_k.dat};
+  \addplot[black, thick, dashed] table[x=K, y=theory] {pn5_data/bundle_k.dat};
+  \addplot[cD, thick, mark=square*] table[x=K, y=distractor] {pn5_data/bundle_k.dat};
+  \addplot[gray, dotted, thick, domain=1.5:300, samples=2, forget plot] {0.0625};
+  \legend{measured constituent, $1/\sqrt{K}$, mean $|\mathrm{distractor}|$, $1/\sqrt{d}$}
+\end{semilogxaxis}
+\end{tikzpicture}
+\end{center}
+The measured means sit on $1/\sqrt{K}$ ($0.704$, $0.501$, $0.352$, $0.248$, $0.178$, $0.125$, $0.089$, $0.062$ at the eight values of $K$). The mean absolute distractor stays near $0.05$, which is the mean of $|N(0, 1/16)|$.
+\begin{trap}
+Forgetting to normalize, and reporting similarity $1$ instead of $1/\sqrt{K}$. Also treating $K = 64$ as ``barely illegal'': it meets the factor-of-two line with equality.
+\end{trap}
+
+\section{Addition does not bind}
+
+\ans{Q1}
+$p \CC q = (0, 1, 0, 0) = q$, because $p = e_0$ is the identity.
+
+$q \CC q = (0, 0, 1, 0) = r$. Binding with $q$ rotates components once: $(x_3, x_0, x_1, x_2)$.
+
+$r \CC r = (1, 0, 0, 0) = p$.
+
+$\inv{q} = (0, 0, 0, 1)$, and $q \CC \inv{q} = e_0 = p$. Therefore $(p \CC q) \CC \inv{q} = q \CC \inv{q} = p$.
+\begin{result}
+$p\CC q = q$, \ $q\CC q = r$, \ $r\CC r = p$, \ $\inv{q} = (0,0,0,1)$, and unbinding returns $p$.
+\end{result}
+
+\ans{Q2}
+$s_{+} = (1, 0, 1, 0)$. Dots with $p$, $q$, $r$ are $1$, $0$, $1$. Both symbols are visible, and nothing says which role either had.
+
+$q \CC q = r$, and $r \CC r = p$, so
+\[
+s_{\CC} = q + p = (1, 1, 0, 0).
+\]
+Unbinding with $\inv{q}$ returns $(1, 0, 0, 1)$. Dots with $p$, $q$, $r$ are $1$, $0$, $0$. Cleanup returns $p$. That is the vector that was bound to $q$. The leftover $(0,0,0,1)$ is the other binding, and it is orthogonal to this vocabulary.
+\begin{result}
+Only $s_{\CC}$ answers the question. The answer is $p$.
+\end{result}
+\begin{trap}
+Reporting $s_{+}$ as a binding because both objects are ``in'' the vector. Being in the vector is bundling. The question asked which object was bound to $q$.
+\end{trap}
+
+\section{Circular convolution, counted carefully}
+
+\ans{Q1}
+\[
+\begin{aligned}
+z_0 &= 1\cdot 1 + 2\cdot 0 + 0\cdot 1 + (-1)\cdot 0 = 1,\\
+z_1 &= 1\cdot 0 + 2\cdot 1 + 0\cdot 0 + (-1)\cdot 1 = 1,\\
+z_2 &= 1\cdot 1 + 2\cdot 0 + 0\cdot 1 + (-1)\cdot 0 = 1,\\
+z_3 &= 1\cdot 0 + 2\cdot 1 + 0\cdot 0 + (-1)\cdot 1 = 1.
+\end{aligned}
+\]
+So $z = (1,1,1,1)$. Its dot product with $(1,2,0,-1)$ is $2$, and with $(1,0,1,0)$ is $2$. Neither is small. At $d = 4$ a structured vector still overlaps its bindings. The ``dissimilar to both inputs'' property is a high-dimension statement: the dot product is order $1/\sqrt{d}$ once the vectors are random and $d$ is in the hundreds.
+\begin{result}
+$(1,1,1,1)$, dots $2$ and $2$. The dissimilarity claim needs large $d$.
+\end{result}
+
+\ans{Q2}
+Naive count: $d^2 = 65536$ real products, about $6.6\times 10^6$ neurons at $100$ neurons each. Fourier form: $d = 256$ complex products. The two transforms are linear and are absorbed into the decoders, so they cost no extra neurons. The network is still nonlinear because of those $256$ products. Each complex product is four real products, but the lecture's claim stops at ``$d$ complex multiplies.''
+\begin{trap}
+Dropping the $d^2$ to $d$ and then calling the whole map linear. Only the Fourier transforms are linear.
+\end{trap}
+
+\section{Unbinding leaves a noise term}
+
+\ans{Q1}
+$\inv{a} = (1, -1, 0, 2)$. Then
+\[
+(1,1,1,1) \CC (1,-1,0,2) = (2,2,2,2).
+\]
+$b = (1,0,1,0)$ is not a multiple of $(2,2,2,2)$: the dots with $a$ and with $b$ are both $4$. The involution did not invert $a$. It inverts exactly when $a$ is unitary. On a short structured vector, check the inverse instead of assuming it.
+\begin{result}
+$(2,2,2,2)$, which is not a multiple of $b$.
+\end{result}
+
+\ans{Q2}
+\[
+S \CC \inv{\mathrm{COLOR}}
+= \mathrm{RED} + \bigl(\mathrm{SHAPE} \CC \mathrm{CIRCLE} \CC \inv{\mathrm{COLOR}}\bigr).
+\]
+The signal is $\mathrm{RED}$. The second term is the noise. Cleanup returns \texttt{RED}, because $0.99$ beats every other dot (the next is $-0.12$). It is $0.99$ rather than $1$ because the noise term has a small projection onto $\mathrm{RED}$, and because a random binding does not have norm exactly $1$.
+
+The same draw, unbound with \texttt{SHAPE}, peaks on \texttt{CIRCLE} at $1.14$.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.5cm},
+  width=0.46\textwidth, height=5.2cm, ymin=-0.4, ymax=1.3,
+  xtick={0,1,2,3,4,5},
+  xticklabels={COL, SHP, RED, BLU, CIR, SQU},
+  x tick label style={font=\scriptsize}, ylabel={dot product}]
+\nextgroupplot[title={unbind \texttt{COLOR}}]
+  \addplot[cA, ybar, bar width=8pt, fill=cA] table[x=i, y=color] {pn5_data/query_bars.dat};
+\nextgroupplot[title={unbind \texttt{SHAPE}}]
+  \addplot[cB, ybar, bar width=8pt, fill=cB] table[x=i, y=shape] {pn5_data/query_bars.dat};
+\end{groupplot}
+\end{tikzpicture}
+\end{center}
+\begin{result}
+Cleanup returns \texttt{RED}. The gap from $0.99$ to $1$ is the noise term.
+\end{result}
+
+\section{Sentences are role--filler bindings, added}
+
+\ans{Q1}
+\begin{align*}
+&(i)\quad \mathrm{RED}\CC\mathrm{SQUARE} + \mathrm{BLUE}\CC\mathrm{CIRCLE},\\
+&(ii)\quad \mathrm{DOG}\CC\mathrm{SUBJ} + \mathrm{CHASE}\CC\mathrm{VERB} + \mathrm{CAT}\CC\mathrm{OBJ},\\
+&(iii)\quad \mathrm{OBJ}_1\CC(\mathrm{TYPE}\CC\mathrm{STAR} + \mathrm{SIZE}\CC\mathrm{LITTLE})\\
+&\hspace{2.2em} + \mathrm{OBJ}_2\CC(\mathrm{TYPE}\CC\mathrm{STAR} + \mathrm{SIZE}\CC\mathrm{BIG}) + \mathrm{REL}\CC\mathrm{BESIDE}.
+\end{align*}
+Any assignment of the two stars to two different roles is the right idea. What fails is a single $\mathrm{STAR}$ added in twice: those two copies are the same vector and cannot be told apart.
+\begin{result}
+Bind filler to role, add the bindings, and give the two stars different roles.
+\end{result}
+
+\ans{Q2}
+\[
+S \CC \inv{\mathrm{OBJ}} = \mathrm{CAT} + \mathrm{DOG}\CC\mathrm{SUBJ}\CC\inv{\mathrm{OBJ}} + \mathrm{CHASE}\CC\mathrm{VERB}\CC\inv{\mathrm{OBJ}}.
+\]
+Cleanup returns $\mathrm{CAT}$.
+
+\[
+\begin{aligned}
+S_{\mathrm{Anne}} &= \mathrm{SUBJ}\CC\mathrm{ANNE} + \mathrm{ACT}\CC\mathrm{KNOWS}\\
+&\quad + \mathrm{OBJ}\CC\bigl(\mathrm{SUBJ}\CC\mathrm{BILL} + \mathrm{ACT}\CC\mathrm{LIKES} + \mathrm{OBJ}\CC\mathrm{DAVE}\bigr).
+\end{aligned}
+\]
+``Who does Bill like?'' unbinds the outer object, then the inner object:
+\[
+\bigl(S_{\mathrm{Anne}} \CC \inv{\mathrm{OBJ}}\bigr) \CC \inv{\mathrm{OBJ}} = \mathrm{DAVE},
+\]
+under exact inverses. The first unbinding returns the inner sentence; the second returns Dave.
+\begin{trap}
+Unbinding once and stopping on $\mathrm{BILL}$. Bill is the subject of the inner sentence. The question asked for the object of ``likes,'' which is a second unbinding.
+\end{trap}
+
+\section{Cleanup is what makes the algebra look symbolic}
+
+\ans{Q1}
+$M = 4$ first exceeds $0.95$ at the plotted point $d = 64$, where the accuracy is $0.98$ (it is $0.76$ at $d = 32$ and $1.00$ at $d = 128$). $M = 12$ first exceeds $0.95$ at $d = 256$, where it reaches $1.00$ (it is $0.85$ at $d = 128$).
+
+The checkpoint ``past about $256$'' matches the $12$-role curve. For the $4$-role curve, which is the PN5 experiment, it is conservative: this seed is already at $0.98$ by $d = 64$ and at $1$ by $d = 128$. One hundred trials move the second digit; they do not move the $d = 32$ point ($0.76$) up to $0.95$.
+\begin{result}
+$M=4$ is reliable from $d = 64$ in this run. $M=12$ needs $d = 256$. The notebook's ``$\sim 256$'' is a safe margin for $M=4$, and the right scale for $M=12$.
+\end{result}
+
+\ans{Q2}
+$\sqrt{3/16} = \sqrt{0.1875} \approx 0.433$ at $d = 16$, and $\sqrt{3/256} \approx 0.108$ at $d = 256$.
+
+Twelve roles leave $11$ noise terms instead of $3$, so the distractor standard deviation is larger by $\sqrt{11/3} \approx 1.9$ at the same $d$. The signal dot product is still about $1$. You need a larger $d$ before $1$ clears that noise, which is why the red curve is the right-hand one. Same noise term as in the unbinding expansion; more of them.
+\begin{trap}
+Inventing a second mechanism (``cleanup breaks above $10$ items''). The plot moves because $\sqrt{(M-1)/d}$ moves.
+\end{trap}
+
+\section{Unitary vectors keep lists from exploding}
+
+\ans{Q1}
+Binding with $\mathrm{POS}$ rotates components, $(x_3, x_0, x_1, x_2)$:
+\[
+\begin{aligned}
+\mathrm{POS} &= (0,1,0,0),\\
+\mathrm{POS}\CC\mathrm{POS} &= (0,0,1,0),\\
+\mathrm{POS}\CC\mathrm{POS}\CC\mathrm{POS} &= (0,0,0,1),\\
+\mathrm{POS}^{\CC 4} &= (1,0,0,0) = e_0.
+\end{aligned}
+\]
+The next one is $\mathrm{POS}$ again. Four distinct positions, then the sequence repeats.
+\[
+(1,2,3,4)\CC\mathrm{POS} = (4,1,2,3),
+\]
+and both norms are $\sqrt{30}$.
+
+A list of length $7$ needs $7$ mutually dissimilar positions. This $\mathrm{POS}$ only has $4$ before it returns to a previous vector, so positions $1$ and $5$ are the same pointer. A random unitary vector in $d = 256$ does not have a small period, so seven powers stay far apart.
+\begin{result}
+Period $4$. The norm is preserved. A list of $7$ needs a unitary vector whose powers do not collide.
+\end{result}
+
+\ans{Q2}
+Check $\|y \CC \mathrm{ONE}\| = \|y\|$ for a few $y$, or check that every Fourier magnitude equals $1$. Both tests are the definition.
+
+If $\mathrm{POS}$ fails, later positions grow or shrink, so the sum is dominated by whichever end blew up, and $\inv{\mathrm{POS}_k}$ is no longer an exact inverse, so recall mixes positions even before any neural noise.
+\begin{trap}
+Checking only $\|x\| = 1$. Unit length is necessary but not sufficient. Unitarity is about every binding with $x$, which is the flat Fourier magnitude.
+\end{trap}
+
+\section{Raven's matrices are ``find the transform, then apply it''}
+
+\ans{Q1}
+$\inv{C_1} = \inv{\mathrm{ONE}} \CC \inv{\mathrm{TRI}}$. Then
+\begin{align*}
+C_2 \CC \inv{C_1}
+&= (\mathrm{ONE}\CC\mathrm{TRI})\CC\inv{C_1} + (\mathrm{ONE}\CC\mathrm{CIR})\CC\inv{C_1}\\
+&= e_0 + \mathrm{CIR}\CC\inv{\mathrm{TRI}},
+\end{align*}
+where the second step uses $\mathrm{ONE}\CC\inv{\mathrm{ONE}} = e_0$ and commutativity to cancel $\mathrm{ONE}$ in the second term.
+\begin{result}
+$T = e_0 + \mathrm{CIR}\CC\inv{\mathrm{TRI}}$.
+\end{result}
+
+\ans{Q2}
+\begin{align*}
+C_3 \CC T
+&= (\mathrm{TWO}\CC\mathrm{TRI})\CC e_0 + (\mathrm{TWO}\CC\mathrm{TRI})\CC(\mathrm{CIR}\CC\inv{\mathrm{TRI}})\\
+&= \mathrm{TWO}\CC\mathrm{TRI} + \mathrm{TWO}\CC\mathrm{CIR}.
+\end{align*}
+The rule copied onto the second row is: keep the number that row already has, and add a circle bound to that same number.
+\begin{trap}
+Binding $T$ onto $C_2$ instead of onto $C_3$. The known cells supply $T$; the prediction is $T$ applied to the cell in the row you are completing.
+\end{trap}
+
+\section{Jackendoff's four challenges, and what fails them}
+
+\ans{Q1}
+Binding: $\mathrm{RED}\CC\mathrm{SQUARE} + \mathrm{BLUE}\CC\mathrm{CIRCLE}$, so red is attached to the square and not to the circle.
+
+Two copies: bind each copy to its own role, as in the star sentence.
+
+Variables:
+\[
+\mathrm{RULE}\CC\mathrm{VAR}
+= (\mathrm{RED}\CC\mathrm{NOUN})\CC(\mathrm{BALL}\CC\inv{\mathrm{NOUN}})
+= \mathrm{RED}\CC\mathrm{BALL},
+\]
+where $\mathrm{NOUN}\CC\inv{\mathrm{NOUN}} = e_0$ and commutativity lets $\mathrm{NOUN}$ meet its inverse. If the operator does not commute, set $\mathrm{VAR} = \inv{\mathrm{NOUN}}\CC\mathrm{BALL}$ so the inverse sits on the side that touches $\mathrm{NOUN}$.
+
+Working versus long-term memory: the current sentence is neural activity; storing it is a change of synaptic weights, which the NEF already uses for any transform.
+\begin{result}
+$\mathrm{RULE}\CC\mathrm{VAR} = \mathrm{RED}\CC\mathrm{BALL}$. Commutativity moved $\mathrm{NOUN}$ onto $\inv{\mathrm{NOUN}}$.
+\end{result}
+
+\ans{Q2}
+LISA binds by locking localist groups to a shared oscillation. With $10^4$ symbols the lecture's count is about $10^8$ second-order combinations and about $10^{16}$ propositions, thousands to tens of thousands of times the number of neurons in the brain. There is also no account of what reads the oscillations out.
+
+The blackboard reuses word assemblies through switchboards, so the count is much better, but the lecture's figure for a small vocabulary (about $2000$ verbs and $4000$ nouns) is already about $5\times 10^8$ neurons, more than the language areas have, and an adult vocabulary is an order of magnitude larger. It also specifies sentence storage and not a dynamics that transforms sentences.
+\begin{trap}
+Answering ``localist'' with no count. The lecture's objection that decides the comparison is the number of neurons.
+\end{trap}
+
+\section{Shallow semantics and deep semantics}
+
+\ans{Q1}
+(i) Shallow: the vector was drawn, not compressed out of a tree. (ii) Shallow: the arithmetic is real and useful, and it came from co-occurrence in text, not from seeing a queen. (iii) Deep: the photograph was compressed by the hierarchy, so the pointer still depends on that photograph.
+
+Only (iii) dereferences to something like a tree. Clamp the top layer to the pointer and run the hierarchy backward; the activity that appears at the input is the image consistent with that pointer.
+\begin{result}
+Only the compressed photograph is deep. Dereferencing is the backward pass.
+\end{result}
+
+\ans{Q2}
+Perception compresses a high-dimensional stimulus into a pointer. Action decompresses a pointer into a high-dimensional motor command. They are the same kind of map because both are a hierarchy of transforms between a low-dimensional pointer and a high-dimensional peripheral signal; the arrows face opposite ways.
+
+\texttt{nengo.spa} omits both hierarchies and draws random vectors instead. It still builds the algebra, the working memory, and the basal-ganglia control, which is the part PN5 asks for.
+\begin{trap}
+Calling word2vec deep because $\mathrm{QUEEN}$ came out. The lecture uses that example specifically as shallow relational structure.
+\end{trap}
+
+\section{Action selection is a soft argmax in the basal ganglia}
+
+\ans{Q1}
+Food wins, utility $0.9$. The lecture's GPi sketch is high, high, low, high: about $(1, 1, 0, 1)$ if the channels are home, wander, food, flee.
+
+Parkinson's: cells in the substantia nigra compacta die, dopamine falls, and actions fail to start. Huntington's: cells in the striatum die, the inhibition that holds unwanted actions in fails, and actions are released (including the small involuntary movements).
+\begin{result}
+Select food. GPi low on food only. Parkinson's is substantia nigra; Huntington's is striatum.
+\end{result}
+
+\ans{Q2}
+The failure is hysteresis: the winner stays on after another utility has become larger, because the self-excitation latches. A controller that has to switch from ``approach food'' to ``flee'' cannot keep the previous action. Separately, the same circuit is sensitive to the scale of the utilities. The lecture's question is whether it still selects the max for $(0.9, 0.9, 0.95, 0.9)$ and for $(0.2, 0.2, 0.25, 0.2)$. A mechanism tuned at one scale need not take the max at the other. The basal ganglia model is built so that the max, rather than the absolute size, is what survives.
+
+The Nengo basal ganglia below is shown the utilities $(0.3, 0.5, 0.9, 0.4)$, then $(0.3, 0.85, 0.4, 0.2)$, then $(0.2, 0.3, 0.35, 0.8)$. GPi sits near $0$ on the winner and near $-1$ to $-2$ on the losers. The thalamus turns that into a gate near $1$ on the winner and near $0$ on the others. The winner follows the argmax at each switch: food, then wander, then flee. There is no latch.
+
+The lecture's sketch uses $1$ and $0$ as ``high'' and ``low.'' This network's GPi ``high'' is a negative number, not $+1$. The fact you use on a test is the one in the notes: the selected GPi channel is the low one. The plot is here so you can see what the Nengo model from the lecture's tutorial actually does, including the thalamus going high on that same channel.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.6cm}, width=0.46\textwidth, height=5.3cm,
+  xlabel={$t$ (s)}, xmin=0, xmax=1.2]
+\nextgroupplot[ymin=-2.3, ymax=0.3, ylabel={GPi}, legend style={at={(0.5,1.02)}, anchor=south, legend columns=4}, title={low channel is selected}]
+  \addplot[cA, thick] table[x=t, y=gpi0] {pn5_data/bg_output.dat};
+  \addplot[cB, thick] table[x=t, y=gpi1] {pn5_data/bg_output.dat};
+  \addplot[cC, very thick] table[x=t, y=gpi2] {pn5_data/bg_output.dat};
+  \addplot[cD, thick] table[x=t, y=gpi3] {pn5_data/bg_output.dat};
+  \legend{home, wander, food, flee}
+\nextgroupplot[ymin=-0.05, ymax=1.15, ylabel={thalamus}, title={high channel is released}]
+  \addplot[cA, thick] table[x=t, y=th0] {pn5_data/bg_output.dat};
+  \addplot[cB, thick] table[x=t, y=th1] {pn5_data/bg_output.dat};
+  \addplot[cC, very thick] table[x=t, y=th2] {pn5_data/bg_output.dat};
+  \addplot[cD, thick] table[x=t, y=th3] {pn5_data/bg_output.dat};
+\end{groupplot}
+\end{tikzpicture}
+\end{center}
+
+\section{Serial memory: positions, recency, and primacy}
+
+\ans{Q1}
+\[
+M = \mathrm{ITEM}_1\CC\mathrm{POS} + \mathrm{ITEM}_2\CC(\mathrm{POS}\CC\mathrm{POS}) + \mathrm{ITEM}_3\CC(\mathrm{POS}\CC\mathrm{POS}\CC\mathrm{POS}).
+\]
+Recall of item $2$ is $M \CC \inv{\mathrm{POS}_2}$, then cleanup. Subtract the cleaned-up item, rebound to $\mathrm{POS}_2$, from $M$ before the next recall. If you subtract the raw unbinding instead of the cleaned item, you subtract the noise term as well, and you stamp that noise into every later recall.
+\begin{result}
+Unbind $\mathrm{POS}_2$, clean up, then subtract the cleaned item rebound to its position.
+\end{result}
+
+\ans{Q2}
+The combined curve is about $0.22$ at positions $1$ and $7$, and about $0.08$ at position $4$.
+
+Feedback $0.5$ has $A = -5 < 0$, a leak, so recent items are larger: the blue curve. Feedback $1.2$ has $A = +2 > 0$, so early items have been growing for longer: the red curve. The lecture assigns the recency memory to prefrontal cortex and the primacy memory to hippocampus.
+
+Cleanup fails when the signal dot product is not safely larger than the distractor dots. Positions $1$ and $7$ carry about three times the coefficient of position $4$ in this sum, so their unbindings clear the same interference more easily. The middle of the list is where human serial recall fails, and it is the dip in the black curve.
+\begin{trap}
+Swapping the colours. $A < 0$ forgets, so the \emph{recent} item, which has had less time to decay, is the large one. Growing feedback does the opposite, and that is primacy, not ``the network got louder at the end.''
+\end{trap}
+
+\section{From the algebra to a controlled network}
+
+\ans{Q1}
+$\mathrm{conv} = \mathrm{RED}\CC\mathrm{CIRCLE}$ and $\mathrm{out} = \mathrm{conv}\CC\inv{\mathrm{CIRCLE}} = \mathrm{RED}$. The output is similar to $\mathrm{RED}$. The tilde is the involution.
+
+The extra population exists because both factors are represented vectors. A transform on \texttt{colour} alone cannot multiply by a \texttt{shape} that is itself changing. The product network is the nonlinear population from Section~3.
+\begin{result}
+Similar to \texttt{RED}. The tilde is the involution. The extra population computes the product.
+\end{result}
+
+The network below is the lecture's question-answering model at $d = 32$, $40$ neurons per dimension, seed $556$. Colour and shape alternate every $0.5\,\mathrm{s}$, and the cue steps through \texttt{ZERO}, \texttt{CIRCLE}, \texttt{RED}, \texttt{ZERO}, \texttt{SQUARE}, \texttt{BLUE}. The output peaks on \texttt{CIRCLE} (about $0.55$) in the third half-second, which is the cue \texttt{RED} while the binding is $\mathrm{RED}\CC\mathrm{CIRCLE}$, and on \texttt{SQUARE} (about $0.64$) in the last half-second, which is the cue \texttt{BLUE} while the binding is $\mathrm{BLUE}\CC\mathrm{SQUARE}$. Cues that are not a factor of the current binding, including \texttt{ZERO}, leave the output near $0$. The peaks are below $1$ because $d = 32$ and the neurons are noisy. The identity of the peak is the right filler.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=0.92\textwidth, height=6cm, xmin=0, xmax=3, ymin=-0.35, ymax=0.85,
+  xlabel={$t$ (s)}, ylabel={similarity of \texttt{out}},
+  legend style={at={(0.5,1.02)}, anchor=south, legend columns=4}, legend cell align=left]
+  \addplot[cD, very thick] table[x=t, y=RED] {pn5_data/qa_output.dat};
+  \addplot[cB, thick] table[x=t, y=BLUE] {pn5_data/qa_output.dat};
+  \addplot[cA, very thick] table[x=t, y=CIRCLE] {pn5_data/qa_output.dat};
+  \addplot[cC, thick] table[x=t, y=SQUARE] {pn5_data/qa_output.dat};
+  \legend{RED, BLUE, CIRCLE, SQUARE}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\ans{Q2}
+Vision compresses the display into semantic pointers. The arm decompresses motor pointers into joint commands. Action selection is driven by the contents of working memory and by the reward signal.
+
+Two tasks, any two of: digit recognition, copy drawing, addition by counting, pattern completion. The claim is stronger than a trained decoder because the decoder for one task is a different network. Spaun keeps the modules and changes only which route the basal ganglia open.
+\begin{result}
+Compress in, decompress out, basal ganglia in between, one network for several tasks.
+\end{result}
+
+A neural memory, for the PN5 model rather than the ideal integrator. $d = 32$, feedback $1$ or $0.5$, input transform $0.1$ on synapse $0.1\,\mathrm{s}$, seed $556$. The input is \texttt{CAT}, \texttt{DOG}, \texttt{CAT}, \texttt{DOG} for $0.4\,\mathrm{s}$ each, then zero. In this vocabulary $\langle\mathrm{CAT}, \mathrm{DOG}\rangle = -0.48$, which is legal at $d = 32$ (the standard deviation is $0.18$) and is why the visual \texttt{DOG} trace sits near $-0.5$ while \texttt{CAT} is showing. It is not a second symbol leaking in.
+
+With feedback $1$, both similarities stay where they are after $t = 1.6$, which is the integrator. They are not equal: the state has norm large enough to press on the ensemble radius, and the two vocabulary vectors are far from orthogonal, so the decoded dots are not the ideal coefficients $0.8$ and $0.8$. \texttt{BEAR} stays near $0$. With feedback $0.5$ the trace that is still up at $t = 1.7$ is \texttt{DOG}, the most recent item, and \texttt{CAT} is gone. That is recency.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=1 by 2, vertical sep=1.5cm}, width=0.68\textwidth, height=4.6cm,
+  xlabel={$t$ (s)}, xmin=0, xmax=3,
+  legend style={at={(1.03,0.5)}, anchor=west, font=\scriptsize}, legend cell align=left]
+\nextgroupplot[ymin=-0.7, ymax=1.15, ylabel={similarity}, title={feedback $1$}]
+  \addplot[cA, thick] table[x=t, y=vCAT] {pn5_data/neural_memory.dat};
+  \addplot[cD, thick] table[x=t, y=vDOG] {pn5_data/neural_memory.dat};
+  \addplot[cA, very thick] table[x=t, y=mCAT] {pn5_data/neural_memory.dat};
+  \addplot[cD, very thick] table[x=t, y=mDOG] {pn5_data/neural_memory.dat};
+  \addplot[cC, thick] table[x=t, y=mBEAR] {pn5_data/neural_memory.dat};
+  \legend{visual CAT, visual DOG, memory CAT, memory DOG, memory BEAR}
+\nextgroupplot[ymin=-0.55, ymax=1.15, ylabel={similarity}, title={feedback $0.5$}]
+  \addplot[cA, very thick] table[x=t, y=mCAT] {pn5_data/neural_memory_leak.dat};
+  \addplot[cD, very thick] table[x=t, y=mDOG] {pn5_data/neural_memory_leak.dat};
+  \addplot[cC, thick] table[x=t, y=mBEAR] {pn5_data/neural_memory_leak.dat};
+  \legend{memory CAT, memory DOG, memory BEAR}
+\end{groupplot}
+\end{tikzpicture}
+\end{center}
+
+%=====================================================================
+\part*{Part C}
+%=====================================================================
+
+\section*{Synthesis}
+
+\ans{Q1}
+$\sqrt{(M-1)/d}$ is unchanged when $d$ scales with $M-1$. From $3$ noise terms to $11$ is a factor $11/3 \approx 3.67$ in $d$. And $256/64 = 4$. The accuracy curves moved by about the factor the noise formula asks for.
+
+It is only a scaling check because accuracy is not the standard deviation. Accuracy is how often the max over $19$ distractors still loses to the signal, in $100$ draws. That threshold is monotone in the standard deviation, which is enough to predict the direction and the rough factor, and not enough to predict the $0.98$ at a particular $d$.
+\begin{result}
+$d$ must grow by $11/3$. The plotted gap, a factor of $4$, matches that scaling.
+\end{result}
+
+\ans{Q2}
+$A = (0.5 - 1)/0.1 = -5\,\mathrm{s}^{-1}$. The state at time $t$ is $e^{-5t} S$.
+
+Both unbindings return a vector in the same direction, $\mathrm{SQUARE}$ plus the noise term from the blue circle. At $t = 1$ every dot product is smaller by $e^{-5} \approx 0.00674$. Exact cleanup still returns $\mathrm{SQUARE}$, because the vocabulary ratios did not change. Neural cleanup stops working, because spike noise does not shrink with the memory, and the signal sinks into it.
+
+Adding roles is a different failure: it adds new noise terms inside $S$, so the ratios themselves get worse. Here the ratios are fine and the amplitude is gone.
+\begin{result}
+Same direction, dots smaller by $e^{-5}$. The bindings did not fall apart; the vector decayed.
+\end{result}
+
+\ans{Q3}
+Unbinding is linear, so item $1$ comes back with twice the coefficient of item $4$. The interference from the other positions is the same order for both queries. A larger signal against the same interference is an easier cleanup.
+
+Feedback below $1$ flips it: the recent items are the large ones, and position $4$ would be easier than position $1$.
+\begin{result}
+Larger coefficient, same interference. A leak reverses the advantage.
+\end{result}
+
+\ans{Q4}
+(a) $+$ keeps $\mathrm{RED}$ similar to the sum, so a red square and a red circle become the same bundle. $+$ is the right operator \emph{between} the two bindings, and the wrong operator \emph{inside} either binding.
+
+(b) So that position $7$ has the same norm as position $1$, and so that the involution is a real inverse.
+
+(c) The selected channel is inhibited at GPi. That low output is what disinhibits the thalamus. High GPi output is a channel that was not selected.
+
+(d) It fails symbol grounding. Nothing was compressed to produce it, and nothing is recovered by running a hierarchy backward. The algebra does not care; the definition of a semantic pointer does.
+\begin{result}
+Bind inside a bundle, unitary positions, low GPi means selected, and a random vector is shallow.
+\end{result}
+
+%=====================================================================
+\part*{Part D}
+%=====================================================================
+
+\section*{Practice paper}
+
+\ans{Question 1}
+(a) $a \CC b = (0, 1, 0, 1)$ and $\inv{b} = (0, 0, 0, 1)$.
+
+(b) $(a \CC b) \CC \inv{b} = (1, 0, 1, 0) = a$. The recovery is exact because $b$ is unitary: binding with $b$ is a rotation of the four components, so $| \mathcal{F}\{b\}_k | = 1$ and the involution is the inverse.
+\begin{result}
+$(0,1,0,1)$, then $(0,0,0,1)$, then $a$ back. Unitarity did it.
+\end{result}
+
+\ans{Question 2}
+(a)
+\[
+\begin{aligned}
+&\mathrm{OBJ}_1 \CC (\mathrm{TYPE}\CC\mathrm{STAR} + \mathrm{SIZE}\CC\mathrm{LITTLE})\\
+&+ \mathrm{OBJ}_2 \CC (\mathrm{TYPE}\CC\mathrm{STAR} + \mathrm{SIZE}\CC\mathrm{BIG}) + \mathrm{REL}\CC\mathrm{BESIDE}.
+\end{aligned}
+\]
+
+(b) Unbinding $\mathrm{OBJ}_1$ returns $\mathrm{TYPE}\CC\mathrm{STAR} + \mathrm{SIZE}\CC\mathrm{LITTLE}$. Unbinding $\mathrm{TYPE}$ returns $\mathrm{STAR}$. With a residual, cleanup returns $\mathrm{STAR}$, because that is the vocabulary item nearest the result.
+\begin{result}
+The first object is a little star. Cleanup returns \texttt{STAR}.
+\end{result}
+
+\ans{Question 3}
+(a) The standard deviation is $1/\sqrt{64} = 1/8 = 0.125$. Three times that is $0.375$. Then $1/\sqrt{K} \ge 0.375$ gives $K \le 1/0.375^2 = 7.11$. The largest integer $K$ is $7$ ($1/\sqrt{7} \approx 0.378$; $1/\sqrt{8} \approx 0.354$).
+
+(b) $1/\sqrt{1 + 64\cdot 0.09} = 1/\sqrt{6.76} \approx 0.385$. That is about $0.385/0.125 \approx 3.1$ standard deviations above a random vector. Yes, you can usually recognize the copy.
+\begin{result}
+Standard deviation $1/8$. Largest $K$ is $7$. The noisy copy, similarity $0.385$, is still recognizable.
+\end{result}
+
+\ans{Question 4}
+(a) $A = 0$ and $B = 0.2/0.1 = 2$. Each item is integrated for $0.4\,\mathrm{s}$, so
+\[
+x(0.8) = 0.8\,\mathrm{CAT} + 0.8\,\mathrm{DOG}.
+\]
+
+(b) $A = -5\,\mathrm{s}^{-1}$. If \texttt{CAT} stayed on, $\dot x = -5x + 2\,\mathrm{CAT}$ settles at $(2/5)\,\mathrm{CAT} = 0.4\,\mathrm{CAT}$. At $t = 0.8$ the \texttt{DOG} coefficient is the larger one: \texttt{CAT} has been decaying since $t = 0.4$, and \texttt{DOG} has been charging toward $0.4$ for the same $0.4\,\mathrm{s}$. The exact values are
+\[
+\mathrm{DOG}:\ \tfrac25\bigl(1 - e^{-2}\bigr) \approx 0.346,
+\qquad
+\mathrm{CAT}:\ \tfrac25 e^{-2}\bigl(1 - e^{-2}\bigr) \approx 0.0468.
+\]
+
+(c) Two ramps. \texttt{CAT} rises linearly to $0.8$ on $[0, 0.4]$ and holds. \texttt{DOG} stays $0$ until $t = 0.4$, rises linearly to $0.8$ on $[0.4, 0.8]$, and holds. Nothing decays after $t = 0.8$.
+\begin{result}
+Feedback $1$: $x(0.8) = 0.8\,\mathrm{CAT} + 0.8\,\mathrm{DOG}$. Feedback $0.5$: \texttt{DOG} is larger, and the steady state is $0.4$ times the input.
+\end{result}
+
+\ans{Question 5}
+(a) The second action, utility $0.7$. GPi low on that channel only: about $(1, 0, 1, 1)$ in the lecture's sketch. ($0.65$ does not win.)
+
+(b) The vectors came from co-occurrence in text. Nothing in the arithmetic is a compression of a person, so there is nothing to dereference. Relational structure without grounding is shallow.
+
+(c) Clamp the top of the visual hierarchy to the pointer, and run the hierarchy backward, toward the input.
+\begin{result}
+Action $2$. The analogy is shallow. Imagery is the backward visual pass.
+\end{result}
+
+\ans{Bonus}
+\[
+\mathrm{RULE}\CC\mathrm{VAR}
+= (\mathrm{RED}\CC\mathrm{NOUN})\CC(\mathrm{BALL}\CC\inv{\mathrm{NOUN}})
+= \mathrm{RED}\CC\mathrm{BALL}.
+\]
+This is the problem of variables. Commutativity (or associativity together with commutativity) let $\mathrm{NOUN}$ meet $\inv{\mathrm{NOUN}}$. Without commutativity the inverse has to be placed on the side that touches $\mathrm{NOUN}$.
+\begin{result}
+$\mathrm{RED}\CC\mathrm{BALL}$. Jackendoff's variable problem.
+\end{result}
+
+\end{document}

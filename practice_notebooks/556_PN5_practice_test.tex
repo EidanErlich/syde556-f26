@@ -1,0 +1,103 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.9in,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{xcolor}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{SYDE 556/750 \quad Practice Test 5: Symbols and the Semantic Pointer Architecture}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+\newcommand{\CC}{\circledast}
+\newcommand{\inv}[1]{\widetilde{#1}}
+\newcommand{\question}[2]{\par\vspace{10pt}\textbf{Question #1.}\hfill\textbf{[#2 marks]}\par}
+\newcommand{\answerbox}[1]{\par\noindent\framebox[\linewidth]{\rule{0pt}{#1}}\par}
+
+\setlist[itemize]{itemsep=1pt}
+
+\begin{document}
+
+\begin{center}
+\IfFileExists{../lectures/assets/uwlogo.pdf}{\includegraphics[height=1.1cm]{../lectures/assets/uwlogo.pdf}\\[10pt]}{}
+SYDE 556/750 -- Simulating Neurobiological Systems\\[2pt]
+{\Large\bfseries Practice Test 5: Symbols and the Semantic Pointer Architecture}
+\end{center}
+
+\vspace{6pt}
+Student ID: \rule{4.5cm}{0.4pt} \hfill Time: 30 minutes \hfill Total: 20 marks (plus 2 bonus)
+
+\begin{itemize}
+\item \textbf{Closed book.} No notes, textbook, calculator, phone, or other devices.
+\item The marks for each question are shown in brackets on the right.
+\item Write your answers in the space provided. Show your work. Partial credit is given for correct reasoning.
+\item Circular convolution is $z_i = \sum_{j=0}^{d-1} x_j\, y_{(i-j)\bmod d}$. The involution $\inv{x}$ keeps $x_0$ and reverses the rest. It is the exact inverse when $x$ is unitary.
+\item A \texttt{spa.State} feedback value is the transform $A'$. On synapse $\tau$, $A = (A' - I)/\tau$ and an input transform $B'$ on that same synapse has $B = B'/\tau$.
+\item Cleanup returns the vocabulary item with the largest dot product.
+\end{itemize}
+\hrule
+
+%---------------------------------------------------------------------
+\question{1}{4}
+Let $p = (1, 0, 0, 0)$, $q = (0, 1, 0, 0)$ and $r = (0, 0, 1, 0)$.
+
+(a) Compute $p \CC q$ and $q \CC q$. Compute $\inv{q}$, and $(p \CC q) \CC \inv{q}$.
+\vspace{3.2cm}
+
+(b) Let $s_{+} = p + r$ and $s_{\CC} = (p \CC q) + \bigl(r \CC (q \CC q)\bigr)$. Give the dot products of $s_{+}$ with $p$, $q$ and $r$. Unbind $s_{\CC}$ with $\inv{q}$ and give the dot products of the result with $p$, $q$ and $r$. Which vector answers ``what was bound to $q$?'', and what is the answer?
+\vspace{4.2cm}
+
+\newpage
+%---------------------------------------------------------------------
+\question{2}{4}
+(a) Write a vector for ``the dog chases the cat.'' Then write a vector for ``Anne knows that Bill likes Dave,'' with the inner sentence bound as the object of \texttt{knows}.
+\vspace{4.4cm}
+
+(b) For the dog sentence, expand $S \CC \inv{\mathrm{SUBJ}}$, assuming the roles are unitary. Name the signal and the noise. What does cleanup return, and why is the result only similar to \texttt{DOG}, not equal to it?
+\vspace{4.4cm}
+
+\newpage
+%---------------------------------------------------------------------
+\question{3}{4}
+(a) The dot product of two independent random unit vectors in $\mathbb{R}^d$ has standard deviation $1/\sqrt{d}$. Evaluate it at $d = 64$ and at $d = 256$. A normalized bundle of $K$ orthogonal unit vectors has similarity $1/\sqrt{K}$ with each of them. At $d = 256$, what is the largest $K$ for which this similarity is at least twice the standard deviation?
+\vspace{4.2cm}
+
+(b) $\mathrm{POS} = (0, 1, 0, 0)$ in $\mathbb{R}^4$. Compute the first four powers $\mathrm{POS}$, $\mathrm{POS}\CC\mathrm{POS}$, $\mathrm{POS}\CC\mathrm{POS}\CC\mathrm{POS}$ and $\mathrm{POS}^{\CC 4}$. Define a unitary vector. Why is a random unitary vector in $d = 256$ usable as a position pointer for a list of length $7$, while this $\mathrm{POS}$ is not?
+\vspace{4.4cm}
+
+\newpage
+%---------------------------------------------------------------------
+\question{4}{4}
+Both connections of a \texttt{spa.State} use $\tau = 0.1\,\mathrm{s}$. The input transform is $B' = 0.1$. \texttt{CAT} is presented on $[0, 0.5)$ and \texttt{DOG} on $[0.5, 1)$, then the input is zero. The two pointers are orthonormal.
+
+(a) Feedback $A' = 1$. Give $A$ and $B$, and give $x(1)$. In the box, sketch the similarity to \texttt{CAT} and to \texttt{DOG} on $0 \le t \le 2\,\mathrm{s}$.
+\vspace{1.6cm}
+\answerbox{4.2cm}
+
+(b) Give $A$ for feedback $0.5$ and for feedback $1.2$. At $t = 1$, which item is more similar in each case? Between $t = 1$ and $t = 2$, what does each memory do (hold, decay toward $0$, or grow without bound)? Which feedback is a recency memory, and which brain area does the lecture assign to recency?
+\vspace{3.6cm}
+
+\newpage
+%---------------------------------------------------------------------
+\question{5}{4}
+(a) In one sentence each: what the symbol-grounding problem is; why a semantic pointer is not an arbitrary label; which kind of semantics $\mathrm{WOMAN} + (\mathrm{KING} - \mathrm{MAN}) \approx \mathrm{QUEEN}$ is; what you do to a visual hierarchy to get mental imagery.
+\vspace{4.6cm}
+
+(b) Four actions have utilities $0.3$, $0.8$, $0.75$, $0.4$. Which is selected? In the box, sketch the thalamus outputs the lecture's circuit releases (high on the selected channel) and say what the GPi output does on that same channel. One sentence each: Parkinson's disease, and Huntington's disease, naming the cells that are lost.
+\answerbox{4.4cm}
+
+\newpage
+%---------------------------------------------------------------------
+\textbf{Bonus Question 1.}\hfill\textbf{[2 bonus marks]}\par
+$\mathrm{RULE} = \mathrm{RED} \CC \mathrm{NOUN}$ and $\mathrm{VAR} = \mathrm{BALL} \CC \inv{\mathrm{NOUN}}$. Simplify $\mathrm{RULE} \CC \mathrm{VAR}$. Which of Jackendoff's four challenges is this? Where did the calculation use the fact that circular convolution is commutative?
+\vspace{5.5cm}
+
+\end{document}

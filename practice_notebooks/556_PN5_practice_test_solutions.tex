@@ -1,0 +1,239 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.85in,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{pgfplots}
+\pgfplotsset{
+  compat=1.18,
+  every axis/.append style={grid=major, grid style={gray!25}, tick label style={font=\footnotesize},
+    label style={font=\small}, title style={font=\small}, legend style={font=\scriptsize}},
+}
+\definecolor{cA}{HTML}{1F77B4}
+\definecolor{cB}{HTML}{FF7F0E}
+\definecolor{cD}{HTML}{D62728}
+\definecolor{cC}{HTML}{2CA02C}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{SYDE 556/750 \qquad Practice Test 5}
+\rhead{Solutions \& marking guide}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\newcommand{\CC}{\circledast}
+\newcommand{\inv}[1]{\widetilde{#1}}
+\newcommand{\ans}[1]{\par\vspace{4pt}{\bfseries #1}\quad}
+
+\newtcolorbox{marking}{colback=blue!3,colframe=blue!40!black,boxrule=0.4pt,left=4pt,right=4pt,top=2pt,bottom=2pt,arc=1pt,fonttitle=\bfseries\small,title=Marking}
+\newtcolorbox{trap}{colback=red!4,colframe=red!50!black,boxrule=0.4pt,left=4pt,right=4pt,top=2pt,bottom=2pt,arc=1pt,fonttitle=\bfseries\small,title=Where marks are usually lost}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Practice Test 5: Symbols and the SPA --- Solutions}\\[2pt]
+Total: 20 marks plus 2 bonus. The memory curves are the exact solution of $\dot x = Ax + Bu$ plotted by \texttt{pn5\_data/make\_data.py}.
+\end{center}
+
+%=====================================================================
+\section*{Question 1 \hfill (4)}
+
+\ans{(a) [2]}
+$p = e_0$ is the identity, so $p \CC q = q = (0, 1, 0, 0)$.
+
+Binding with $q$ rotates components, $(x_3, x_0, x_1, x_2)$, so $q \CC q = (0, 0, 1, 0) = r$.
+
+$\inv{q} = (0, 0, 0, 1)$. Then $(p \CC q) \CC \inv{q} = q \CC \inv{q} = (1, 0, 0, 0) = p$.
+\begin{marking}
+0.5: $p\CC q = q$. \ 0.5: $q\CC q = r$. \ 0.5: $\inv{q} = (0,0,0,1)$, the reversal that keeps the first entry. \ 0.5: the unbinding returns $p$.
+\end{marking}
+
+\ans{(b) [2]}
+$s_{+} = (1, 0, 1, 0)$. Dots with $p$, $q$, $r$ are $1$, $0$, $1$.
+
+$q \CC q = r$ and $r \CC r = p$, so $s_{\CC} = q + p = (1, 1, 0, 0)$. Unbinding with $\inv{q}$ returns $(1, 0, 0, 1)$. Dots with $p$, $q$, $r$ are $1$, $0$, $0$.
+
+Only $s_{\CC}$ answers the question. Cleanup returns $p$, which is the vector that was bound to $q$. The component $(0,0,0,1)$ is the other binding, and it is orthogonal to this vocabulary, so it does not change the winner.
+\begin{marking}
+0.5: dots of $s_{+}$ are $1,0,1$. \ 0.5: unbinding gives dots $1,0,0$. \ 0.5: $s_{\CC}$, not the sum. \ 0.5: the answer is $p$.
+\end{marking}
+\begin{trap}
+Calling $s_{+}$ a binding because both $p$ and $r$ are visible. Visibility is what $+$ does. The question asked which symbol was bound to $q$.
+\end{trap}
+
+%=====================================================================
+\section*{Question 2 \hfill (4)}
+
+\ans{(a) [2]}
+\[
+S = \mathrm{DOG}\CC\mathrm{SUBJ} + \mathrm{CHASE}\CC\mathrm{VERB} + \mathrm{CAT}\CC\mathrm{OBJ}.
+\]
+\[
+\begin{aligned}
+S_{\mathrm{Anne}} &= \mathrm{SUBJ}\CC\mathrm{ANNE} + \mathrm{ACT}\CC\mathrm{KNOWS}\\
+&\quad + \mathrm{OBJ}\CC\bigl(\mathrm{SUBJ}\CC\mathrm{BILL} + \mathrm{ACT}\CC\mathrm{LIKES} + \mathrm{OBJ}\CC\mathrm{DAVE}\bigr).
+\end{aligned}
+\]
+Role names may differ. The inner sentence has to be a single vector sitting in the object binding, not a second sentence added at the top level.
+\begin{marking}
+1: three bindings added, dog as subject and cat as object. \ 1: Anne's object is itself a sum of three bindings, not a flat sum of five symbols.
+\end{marking}
+
+\ans{(b) [2]}
+\[
+S \CC \inv{\mathrm{SUBJ}}
+= \mathrm{DOG}
++ \mathrm{CHASE}\CC\mathrm{VERB}\CC\inv{\mathrm{SUBJ}}
++ \mathrm{CAT}\CC\mathrm{OBJ}\CC\inv{\mathrm{SUBJ}}.
+\]
+The signal is $\mathrm{DOG}$. The other two terms are noise: they are bindings that match nothing in the vocabulary. Cleanup returns $\mathrm{DOG}$, because its dot product is near $1$ and the noise is near $0$ in a high dimension. It is not equal to $\mathrm{DOG}$ because those noise terms are really in the sum. Their projection onto $\mathrm{DOG}$ is small, not identically zero.
+\begin{marking}
+0.5: the expansion, with $\mathrm{DOG}$ separated. \ 0.5: the other terms named as noise. \ 0.5: cleanup returns \texttt{DOG}. \ 0.5: ``similar, not equal'' is the leftover projection of the noise, not a numerical slip.
+\end{marking}
+\begin{trap}
+Dropping the noise terms and writing ``$= \mathrm{DOG}$'' with no approximation. The lecture's step is $\approx$.
+\end{trap}
+
+%=====================================================================
+\section*{Question 3 \hfill (4)}
+
+\ans{(a) [2]}
+At $d = 64$ the standard deviation is $1/8 = 0.125$. At $d = 256$ it is $1/16 = 0.0625$.
+
+Twice $1/16$ is $1/8$. Then $1/\sqrt{K} \ge 1/8$ gives $\sqrt{K} \le 8$ and $K \le 64$. The largest such $K$ is $64$, where the similarity equals $0.125$.
+\begin{marking}
+0.5: $1/8$. \ 0.5: $1/16$. \ 1: $K = 64$, with the comparison $1/\sqrt{K}$ against $2/\sqrt{d}$ written down. $K = 63$ is wrong; equality counts.
+\end{marking}
+
+\ans{(b) [2]}
+\[
+(0,1,0,0),\quad (0,0,1,0),\quad (0,0,0,1),\quad (1,0,0,0).
+\]
+The fourth power is the identity, and the fifth power is $\mathrm{POS}$ again.
+
+A vector $x$ is unitary when $\|y \CC x\| = \|y\|$ for every $y$. Equivalently, every Fourier magnitude equals $1$, which is why the involution is then the exact inverse.
+
+This $\mathrm{POS}$ has only four distinct powers. Positions $1$ and $5$ would be the same vector, so a list of length $7$ collides with itself. A random unitary vector in $d = 256$ does not have a period that small, so seven powers stay dissimilar.
+\begin{marking}
+1: the four vectors, in order. \ 0.5: the definition (all lengths preserved, or flat Fourier magnitude). \ 0.5: period $4$ collides inside a list of $7$.
+\end{marking}
+\begin{trap}
+Defining unitary as ``unit length.'' $\|x\| = 1$ does not keep $\|x \CC x\|$ equal to $1$.
+\end{trap}
+
+%=====================================================================
+\section*{Question 4 \hfill (4)}
+
+\ans{(a) [2]}
+$A = (1-1)/0.1 = 0$ and $B = 0.1/0.1 = 1\,\mathrm{s}^{-1}$. Each unit pointer is integrated for $0.5\,\mathrm{s}$, so
+\[
+x(1) = 0.5\,\mathrm{CAT} + 0.5\,\mathrm{DOG},
+\]
+and $x(2)$ is the same vector. The sketch is two ramps that hold: \texttt{CAT} rises to $0.5$ on $[0, 0.5]$ and stays there; \texttt{DOG} rises to $0.5$ on $[0.5, 1]$ and stays there.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=0.82\textwidth, height=5.6cm, xmin=0, xmax=2, ymin=-0.05, ymax=0.7,
+  xlabel={$t$ (s)}, ylabel={similarity}, legend pos=north west, legend cell align=left]
+  \addplot[cA, very thick] table[x=t, y=cat_a10] {pn5_data/memory_ode.dat};
+  \addplot[cD, very thick, dashed] table[x=t, y=dog_a10] {pn5_data/memory_ode.dat};
+  \legend{{CAT, feedback $1$}, {DOG, feedback $1$}}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{marking}
+0.5: $A = 0$. \ 0.5: $B = 1$, not $0.1$. \ 0.5: $x(1) = 0.5\,\mathrm{CAT} + 0.5\,\mathrm{DOG}$. \ 0.5: the sketch holds both traces after $t = 1$, and \texttt{DOG} does not start rising at $t = 0$.
+\end{marking}
+
+\ans{(b) [2]}
+Feedback $0.5$ has $A = -5\,\mathrm{s}^{-1}$. Feedback $1.2$ has $A = +2\,\mathrm{s}^{-1}$.
+
+At $t = 1$ the leaky memory is dominated by \texttt{DOG}. The exact coefficients are $(1 - e^{-5/2})/5 = 0.184$ for \texttt{DOG} and $e^{-5/2}$ times that, $0.015$, for \texttt{CAT}. From $t = 1$ to $t = 2$ both coefficients are multiplied by $e^{-5} \approx 0.0067$, so the memory decays toward $0$.
+
+At $t = 1$ the growing memory is dominated by \texttt{CAT}: $(e^{2} - e)/2 = 2.34$ against $(e - 1)/2 = 0.859$. From $t = 1$ to $t = 2$ both are multiplied by $e^{2} \approx 7.39$, so the memory grows without bound ($17.3$ and $6.35$ at $t = 2$).
+
+Feedback $0.5$ is the recency memory. The lecture assigns recency to prefrontal cortex.
+\begin{marking}
+0.5: $A = -5$ and $A = +2$. \ 0.5: \texttt{DOG} wins the leak, \texttt{CAT} wins the growth, each with a reason (decay versus extra time spent growing). \ 0.5: decay toward $0$, and unbounded growth. \ 0.5: recency, prefrontal cortex.
+\end{marking}
+
+The same exact solutions, on a scale that can hold the leak. The growing memory is plotted only to $t = 1$; past that it leaves the axis (it is at $17$ by $t = 2$).
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=0.9\textwidth, height=6cm, xmin=0, xmax=2, ymin=-0.05, ymax=2.6,
+  xlabel={$t$ (s)}, ylabel={similarity},
+  legend style={at={(0.5,1.02)}, anchor=south, legend columns=3}, legend cell align=left]
+  \addplot[cA, very thick] table[x=t, y=cat_a05] {pn5_data/memory_ode.dat};
+  \addplot[cA, thick, dashed] table[x=t, y=dog_a05] {pn5_data/memory_ode.dat};
+  \addplot[cD, very thick] table[x=t, y=cat_a12] {pn5_data/memory_ode.dat};
+  \addplot[cD, thick, dashed] table[x=t, y=dog_a12] {pn5_data/memory_ode.dat};
+  \legend{{CAT, $A' = 0.5$}, {DOG, $A' = 0.5$}, {CAT, $A' = 1.2$}, {DOG, $A' = 1.2$}}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{trap}
+Reporting $B = 0.1$. That is the transform $B'$, and the system multiplies by $1/\tau$. Also swapping recency and primacy: $A < 0$ keeps the \emph{recent} item, because the early item has had longer to decay.
+\end{trap}
+
+%=====================================================================
+\section*{Question 5 \hfill (4)}
+
+\ans{(a) [2]}
+Symbol grounding: a label does not become a concept just by being attached, in a database, to other labels. Something has to connect the vehicle to the sensory and motor thing it refers to.
+
+A semantic pointer is that connection. It is the output of compressing the stimulus, so part of the stimulus can be recovered by decompressing it.
+
+The word analogy is shallow semantics. The vectors carry relational structure from text and no image, sound, or movement of a queen.
+
+Mental imagery: clamp the top of the visual hierarchy to the pointer and run the hierarchy backward, toward the input.
+\begin{marking}
+0.5: grounding is labels that never meet the world. \ 0.5: a pointer is a compression, partly reversible. \ 0.5: the analogy is shallow. \ 0.5: clamp the top, run backward.
+\end{marking}
+
+\ans{(b) [2]}
+The second action, utility $0.8$. The third action at $0.75$ does not win. The thalamus is high on channel $2$ only. GPi on that same channel is the low one: selection is inhibition of the output nucleus, and the low GPi output is what disinhibits the thalamus.
+
+Parkinson's: neurons in the substantia nigra compacta die, and actions fail to start. Huntington's: neurons in the striatum die, and actions are released when they should stay inhibited.
+\begin{marking}
+0.5: action $2$, with $0.75$ explicitly losing. \ 0.5: thalamus high only on that channel, and GPi low there. \ 0.5: substantia nigra, failure to start. \ 0.5: striatum, failure to suppress.
+\end{marking}
+\begin{trap}
+Drawing the thalamus low on the winner, because the GPi is low there. The thalamus inverts that. Low GPi is the channel that gets released.
+\end{trap}
+
+A sketch that earns the mark:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{lcccc}
+channel & 1 & 2 & 3 & 4\\
+utility & $0.30$ & $\mathbf{0.80}$ & $0.75$ & $0.40$\\
+GPi (lecture sketch) & high & \textbf{low} & high & high\\
+thalamus & $0$ & $\mathbf{1}$ & $0$ & $0$
+\end{tabular}
+\end{center}
+
+%=====================================================================
+\section*{Bonus \hfill (2)}
+
+\ans{}
+\[
+\mathrm{RULE}\CC\mathrm{VAR}
+= (\mathrm{RED}\CC\mathrm{NOUN})\CC(\mathrm{BALL}\CC\inv{\mathrm{NOUN}})
+= \mathrm{RED}\CC\mathrm{BALL}\CC(\mathrm{NOUN}\CC\inv{\mathrm{NOUN}})
+= \mathrm{RED}\CC\mathrm{BALL}.
+\]
+This is the problem of variables: a slot in a rule is filled by unbinding. Commutativity is what let $\mathrm{NOUN}$, which was sitting on the left of $\mathrm{BALL}$'s binding, move over to meet $\inv{\mathrm{NOUN}}$. Without it, the variable has to be built as $\inv{\mathrm{NOUN}}\CC\mathrm{BALL}$.
+\begin{marking}
+1: $\mathrm{RED}\CC\mathrm{BALL}$, with the inverse cancelling. \ 0.5: named as the variable problem, not the binding problem. \ 0.5: commutativity is the step that moves $\mathrm{NOUN}$ onto its inverse.
+\end{marking}
+
+\end{document}
