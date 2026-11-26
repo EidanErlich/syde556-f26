@@ -23,7 +23,7 @@ Slides and notes will be linked here as the term progresses.
 - Nov 10 - Analysing Representation [[Slides](https://github.com/celiasmith/syde556-f26/raw/master/lectures/lecture_09/syde556_lecture_09_slides_distr.pdf)] [[Notes](https://github.com/celiasmith/syde556-f26/raw/master/lectures/lecture_09/syde556_lecture_09_notes.pdf)]
 - Nov 12, 17 - Symbols [[Slides](https://github.com/celiasmith/syde556-f26/raw/master/lectures/lecture_10/syde556_lecture_10_slides_distr.pdf)] [[Notes](https://github.com/celiasmith/syde556-f26/raw/master/lectures/lecture_10/syde556_lecture_10_notes.pdf)]
 - Nov 19 (guest lecturer Dr. Michael Furlong), 24 - Semantic Pointer Architecture [[Slides](https://github.com/celiasmith/syde556-f26/raw/master/lectures/lecture_11/syde556_lecture_11_slides_distr.pdf)] [[Notes](https://github.com/celiasmith/syde556-f26/raw/master/lectures/lecture_11/syde556_lecture_11_notes.pdf)]
-- Nov 26, Dec 1 - Spatial Semantic Pointers [[Slides]<!--(https://github.com/celiasmith/syde556-f26/raw/master/lectures/lecture_14/syde556_lecture_14_slides.pdf)-->] [[Notes]<!--(https://github.com/celiasmith/syde556-f26/raw/master/lectures/lecture_14/syde556_lecture_14_notes.pdf)-->] Conclusion [[Slides]<!--(https://github.com/celiasmith/syde556-f26/raw/master/lectures/lecture_13/syde556_lecture_13_slides.pdf)-->]
+- Nov 26, Dec 1 - Spatial Semantic Pointers [[Slides](https://github.com/celiasmith/syde556-f26/raw/master/lectures/lecture_14/syde556_lecture_14_slides_distr.pdf)] [[Notes](https://github.com/celiasmith/syde556-f26/raw/master/lectures/lecture_14/syde556_lecture_14_notes.pdf)] Conclusion [[Slides]<!--(https://github.com/celiasmith/syde556-f26/raw/master/lectures/lecture_13/syde556_lecture_13_slides.pdf)-->]
 - Dec 3 - Project Presentations (1p start)
 - Dec 8 - Project Work (no class)
 - Dec 18 - Projects due (midnight ET)
@@ -48,7 +48,7 @@ PN3 onward uses Nengo.
 - PN3 - Nengo and Simple Dynamics [[Notebook](https://github.com/celiasmith/syde556-f26/raw/master/practice_notebooks/556_PN3_nengo_and_simple_dynamics.ipynb)]
 - PN4 - Decision Making, Learning, and the LMU [[Notebook](https://github.com/celiasmith/syde556-f26/raw/master/practice_notebooks/556_PN4_decision_learning_and_lmu.ipynb)]
 - PN5 - Symbols and the Semantic Pointer Architecture [[Notebook](https://github.com/celiasmith/syde556-f26/raw/master/practice_notebooks/556_PN5_symbols_and_spa.ipynb)]
-- PN6 - Spatial Semantic Pointers [[Notebook]<!--(https://github.com/celiasmith/syde556-f26/raw/master/practice_notebooks/556_PN6_spatial_semantic_pointers.ipynb)-->]
+- PN6 - Spatial Semantic Pointers [[Notebook](https://github.com/celiasmith/syde556-f26/raw/master/practice_notebooks/556_PN6_spatial_semantic_pointers.ipynb)]
 
 ## 📝 Tests
 
@@ -63,4 +63,4 @@ of the six marks is dropped.
 | [PN3](https://github.com/celiasmith/syde556-f26/raw/master/practice_notebooks/556_PN3_nengo_and_simple_dynamics.ipynb) | Oct 6 | T3 | Oct 29 |
 | [PN4](https://github.com/celiasmith/syde556-f26/raw/master/practice_notebooks/556_PN4_decision_learning_and_lmu.ipynb) | Oct 27 | T4 | Nov 12 |
 | [PN5](https://github.com/celiasmith/syde556-f26/raw/master/practice_notebooks/556_PN5_symbols_and_spa.ipynb) | Nov 10 | T5 | Nov 26 |
-| PN6 | Nov 24 | T6 | Dec 3 |
+| [PN6](https://github.com/celiasmith/syde556-f26/raw/master/practice_notebooks/556_PN6_spatial_semantic_pointers.ipynb) | Nov 24 | T6 | Dec 3 |
