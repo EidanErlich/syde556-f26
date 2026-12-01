@@ -1,0 +1,687 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.85in,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{booktabs}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\pgfplotsset{
+  compat=1.18,
+  every axis/.append style={grid=major, grid style={gray!25}, tick label style={font=\footnotesize},
+    label style={font=\small}, title style={font=\small}, legend style={font=\scriptsize}},
+}
+\definecolor{cA}{HTML}{1F77B4}
+\definecolor{cB}{HTML}{FF7F0E}
+\definecolor{cC}{HTML}{2CA02C}
+\definecolor{cD}{HTML}{D62728}
+\definecolor{cE}{HTML}{9467BD}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{SYDE 556/750 \qquad Theory Guide}
+\rhead{Symbols \& the Semantic Pointer Architecture (Test 5)}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+\newcommand{\CC}{\circledast}
+\newcommand{\inv}[1]{\widetilde{#1}}
+\newcommand{\Obj}[1]{\texttt{#1}}
+
+\newtcolorbox{key}{colback=Green!6,colframe=Green!50!black,boxrule=0.5pt,left=5pt,right=5pt,top=3pt,bottom=3pt,arc=1pt,fonttitle=\bfseries\small,title=Key idea}
+\newtcolorbox{howto}{colback=blue!3,colframe=blue!40!black,boxrule=0.4pt,left=5pt,right=5pt,top=3pt,bottom=3pt,arc=1pt,fonttitle=\bfseries\small,title=How to picture it}
+\newtcolorbox{trap}{colback=red!4,colframe=red!50!black,boxrule=0.4pt,left=5pt,right=5pt,top=3pt,bottom=3pt,arc=1pt,fonttitle=\bfseries\small,title=Common exam trap}
+
+\setlist[enumerate]{leftmargin=1.6em,itemsep=3pt}
+\setlist[itemize]{leftmargin=1.4em,itemsep=2pt}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Symbols and the Semantic Pointer Architecture}\\[4pt]
+{\large A complete theory guide for Test 5 (Lectures 10--11 and Practice Notebook 5)}
+\end{center}
+
+\subsection*{Scope and how to read this guide}
+
+Test~5 (Nov~26, closed book, 30~minutes, 20~marks + 2~bonus) covers \textbf{Lecture~10} (Symbols and Vector Symbolic Algebras), \textbf{Lecture~11} (The Semantic Pointer Architecture: semantics, working memory, action selection, and Spaun), and \textbf{Practice Notebook~5}. Spatial Semantic Pointers (Lecture~14 / PN6) are \emph{not} on Test~5; they are Test~6.
+
+Everything in this unit builds from one idea: \textbf{represent symbols as high-dimensional vectors so that neural populations (NEF) can store, combine, bind, unbind, clean up, and route them}. Read Sections~1--8 in order once, studying every plot and worked example; then use Section~9 as your final one-page revision sheet.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Section & Topic & Course source \\
+\midrule
+1 & Jackendoff's 4 challenges \& why earlier models fail & Lecture 10 \S2 \\
+2 & High-dimensional geometry \& noisy copies & PN5 \S1 \\
+3 & Bundling ($+$) and superposition capacity & PN5 \S2, Lecture 10 \S3 \\
+4 & Binding ($\CC$), involution, unitary vectors, \& DFT cost & PN5 \S3, Lecture 10 \S3 \\
+5 & Sentences, cleanup memory, \& Raven's matrices & PN5 \S3--4, Lecture 10 \S3 \\
+6 & Semantic pointers: shallow vs.\ deep semantics & Lecture 11 \S2 \\
+7 & Neural working memory, recency, primacy, \& OSE & PN5 \S5, Lecture 11 \S3.1 \\
+8 & Action selection, basal ganglia, clinical evidence, \& Spaun & Lecture 11 \S3--4 \\
+9 & One-page exam cheat sheet & Summary \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%=====================================================================
+\section{Why symbols are hard for brains: Jackendoff's challenges}
+
+Up to Lecture~9, the NEF showed us how spiking neurons represent continuous vectors $x \in \mathbb{R}^d$, compute transformations $f(x)$, and run dynamical systems $\dot x = Ax + Bu$. Human cognition also manipulates \emph{structured symbolic knowledge} such as language and logic:
+\begin{itemize}
+\item ``The number nine comes after the number eight'': $\mathbf{isSucc}(\Obj{NINE}, \Obj{EIGHT})$.
+\item ``All dogs chase cats'': $\forall x\,\forall y\,(\mathbf{isDog}(x)\land \mathbf{isCat}(y)) \to \mathbf{doesChase}(x, y)$.
+\item ``Anne knows that Bill thinks that Charlie likes Dave'': nested propositions inside propositions.
+\end{itemize}
+
+In \emph{Foundations of Language} (2002), linguist Ray Jackendoff posed \textbf{four challenges} any neural theory of language and cognition must solve:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}p{0.25\textwidth}p{0.70\textwidth}@{}}
+\toprule
+Challenge & What must a neural model explain? \\
+\midrule
+\textbf{1. The Binding Problem} & Seeing a \emph{red square} and a \emph{blue circle}: how is \Obj{RED} tied specifically to \Obj{SQUARE} and kept separate from \Obj{BLUE} and \Obj{CIRCLE}? \\
+\textbf{2. The Problem of Two} & ``The little star is beside the big star'': how can the \emph{same} concept (\Obj{STAR}) be active twice simultaneously in two different roles without colliding? \\
+\textbf{3. The Problem of Variables} & Grammar uses abstract rules with placeholders (e.g., ``blue $x$'' is valid if $x$ is a noun, not a verb). How do neurons represent a rule with a fillable slot? \\
+\textbf{4. Working vs.\ Long-Term Memory} & We both \emph{hold/use} sentences momentarily (working memory $=$ neural activity) and \emph{store} them for years (long-term memory $=$ synaptic weights). How do we convert between activities and weights? \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Three earlier attempts---and why they fail}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}p{0.18\textwidth}p{0.27\textwidth}p{0.20\textwidth}p{0.27\textwidth}@{}}
+\toprule
+Approach & Mechanism & What works & Fatal weaknesses \\
+\midrule
+\textbf{1. Neural synchrony (LISA)} & Localist neuron groups; bound concepts oscillate at the same frequency/phase. & Solves binding (Challenge~1). & Localist; unclear for Challenges~2--4; no account of generating or reading out oscillations; \textbf{exponential neuron explosion}: $10^4$ symbols $\to 10^8$ pairs $\to 10^{16}$ propositions ($10^3$--$10^4\times$ the brain's neurons). \\
+\textbf{2. Neural Blackboard} & Localist word assemblies routed via switchboard circuits to role slots. & Fewer neurons than LISA; claims all 4 challenges; captures human limits. & Still (partially) localist; unbiological switchboard; still huge: $\sim 500\times 10^6$ neurons for only $2000$ verbs + $4000$ nouns (adult vocab $\sim 60{,}000$ exceeds language areas); representation only, no control/manipulation. \\
+\textbf{3. Tensor product} (Smolensky) & Distributed vectors $x, y \in \mathbb{R}^d$ bound by outer/tensor product $x \otimes y$. & Solves Challenges~1, 2, 3; lossless; distributed. & Unclear on Challenge~4; \textbf{dimensionality explodes}: $d^2$ for 2 vectors, $d^n$ for $n$ bindings. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{key}
+\textbf{The deeper methodological critique.} All three early approaches are \emph{top-down}: they try to force a classical symbolic architecture onto biology, treating neurons as ``mere implementation details'' in the hope that neurons will not matter. Vector Symbolic Algebras (VSAs) + NEF instead decouple symbols from dedicated localist neurons while respecting biological resource limits.
+\end{key}
+
+%=====================================================================
+\section{High-dimensional geometry: why random vectors act like symbols}
+
+In a VSA, each basic symbol (\Obj{CAT}, \Obj{DOG}, \Obj{RED}, \ldots) is represented as a \textbf{random unit vector} in $\mathbb{R}^d$ (draw $d$ independent Gaussian coordinates and divide by the Euclidean norm). Similarity between two vectors is their dot product:
+\[
+\mathrm{sim}(x, y) = \langle x, y\rangle = \sum_{i=0}^{d-1} x_i y_i.
+\]
+For unit vectors, $\langle x, y\rangle = \cos\theta$, so $\langle x, x\rangle = 1$.
+
+\subsection*{Near-orthogonality of random unit vectors}
+
+Let $x, y \in \mathbb{R}^d$ be independent random unit vectors drawn uniformly from the unit sphere. Then:
+\[
+\boxed{\ \mathbb{E}[\langle x, y\rangle] = 0, \qquad \mathrm{Var}[\langle x, y\rangle] = \frac{1}{d}, \qquad \mathrm{SD}[\langle x, y\rangle] = \frac{1}{\sqrt{d}}\ }
+\]
+\textbf{Why (2-line proof).} By rotational symmetry, fix $x = (1, 0, \dots, 0)$, so $\langle x, y\rangle = y_0$. Since $\|y\|^2 = \sum_{i=0}^{d-1} y_i^2 = 1$ and all $d$ coordinates have the same distribution with mean $0$, $d\,\mathbb{E}[y_0^2] = 1 \implies \mathrm{Var}(y_0) = 1/d$.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=2.0cm}, width=0.44\textwidth, height=4.8cm]
+\nextgroupplot[xmin=-0.55, xmax=0.55, ymin=0, ymax=13.5,
+  xlabel={$\langle x, y\rangle$}, ylabel={density}, title={Dot product distribution (PN5 \S1a)},
+  legend pos=north east]
+  \addplot[cA, thick] table[x=center, y=d16] {pn5_data/dot_hist.dat};
+  \addplot[cB, thick] table[x=center, y=d64] {pn5_data/dot_hist.dat};
+  \addplot[cC, thick] table[x=center, y=d256] {pn5_data/dot_hist.dat};
+  \addplot[cD, very thick] table[x=center, y=d1024] {pn5_data/dot_hist.dat};
+  \legend{$d=16$, $d=64$, $d=256$, $d=1024$}
+\nextgroupplot[xmode=log, ymode=log, xlabel={dimension $d$}, ylabel={SD of $\langle x, y\rangle$},
+  title={Exact $1/\sqrt{d}$ scaling}, legend pos=south west]
+  \addplot[cA, only marks, mark=*, mark size=2pt] table[x=d, y=std] {pn5_data/dot_std.dat};
+  \addplot[black, thick, dashed] table[x=d, y=theory] {pn5_data/dot_std.dat};
+  \legend{measured, $1/\sqrt{d}$}
+\end{groupplot}
+\end{tikzpicture}
+\end{center}
+
+Quick mental benchmarks: $d = 16 \Rightarrow \mathrm{SD} = 0.25$; $d = 64 \Rightarrow 0.125$; $d = 256 \Rightarrow 0.0625$; $d = 1024 \Rightarrow 0.03125$. In SPA, ``high-dimensional'' typically means $d \ge 256$ (PN5 uses $d = 32$ only in Section~5 to keep the spiking Nengo simulation fast).
+
+\subsection*{Recognising a noisy copy (PN5 \S1c)}
+
+Start with a unit vector $v \in \mathbb{R}^d$, add independent Gaussian noise $\epsilon \sim \mathcal{N}(0, \sigma^2 I_d)$, and renormalize: $\hat v_{\mathrm{noisy}} = (v + \epsilon)/\|v + \epsilon\|$.
+\begin{enumerate}
+\item Expected signal dot product: $\langle v + \epsilon, v\rangle = 1 + \langle\epsilon, v\rangle \approx 1$.
+\item Expected squared norm: $\mathbb{E}[\|v + \epsilon\|^2] = \|v\|^2 + \mathbb{E}[\|\epsilon\|^2] = 1 + d\sigma^2$.
+\item Dividing gives the normalized similarity:
+\end{enumerate}
+\[
+\boxed{\ \langle \hat v_{\mathrm{noisy}}, v\rangle \approx \frac{1}{\sqrt{1 + d\sigma^2}}\ }
+\]
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=0.78\textwidth, height=4.7cm, xmin=0, xmax=1.2, ymin=0, ymax=1.05,
+  xlabel={per-component noise $\sigma$}, ylabel={similarity},
+  title={Noisy copy vs.\ distractor at $d = 256$ (PN5 \S1c)}, legend pos=north east, legend cell align=left]
+  \addplot[cA, very thick] table[x=sigma, y=mean] {pn5_data/noise_sim.dat};
+  \addplot[black, thick, dashed] table[x=sigma, y=theory] {pn5_data/noise_sim.dat};
+  \addplot[cD, very thick, dotted] table[x=sigma, y=other_abs] {pn5_data/noise_sim.dat};
+  \legend{{measured $\langle\hat v_{\mathrm{noisy}}, v\rangle$}, {theory $1/\sqrt{1+d\sigma^2}$}, {typical $|\langle\text{other}, v\rangle|$}}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\begin{trap}
+\textbf{Does raising $d$ rescue a large per-component noise $\sigma$?} \textbf{No!} The distractor SD is $1/\sqrt{d}$, so the signal-to-distractor ratio is
+\[
+\frac{\langle \hat v_{\mathrm{noisy}}, v\rangle}{1/\sqrt{d}} \approx \frac{\sqrt{d}}{\sqrt{1 + d\sigma^2}} = \frac{1}{\sqrt{\sigma^2 + 1/d}} \;\xrightarrow{\,d\to\infty\,}\; \frac{1}{\sigma}.
+\]
+Because the noise is added to \emph{every} component, total noise energy $d\sigma^2$ grows with $d$ just as fast as the distractor variance shrinks. Once $d\sigma^2 \gg 1$, increasing $d$ barely improves the ratio: at $\sigma = 1.0$, the copy's similarity ($\approx 0.062$ at $d=256$) is already indistinguishable from a random distractor ($\mathrm{SD} = 0.0625$), regardless of $d$.
+\end{trap}
+
+%=====================================================================
+\section{Bundling ($+$): superposition and capacity}
+
+\textbf{Bundling} is vector addition: $B = v_1 + v_2 + \dots + v_K$ (optionally normalized to $\hat B = B / \|B\|$). It represents a \emph{set} of concurrently active symbols.
+
+\textbf{Key property: $+$ preserves similarity.} If $v_1, \dots, v_K$ are orthonormal (or high-dimensional random unit vectors) and $w$ is another orthogonal unit vector:
+\begin{itemize}
+\item Unnormalized: $\|B\| = \sqrt{K}$, $\langle B, v_i\rangle = 1$, $\langle B, w\rangle = 0$.
+\item Normalized ($\hat B = B/\|B\|$): $\langle \hat B, v_i\rangle = \dfrac{1}{\sqrt{K}}$, $\langle \hat B, w\rangle = 0$ (or SD $1/\sqrt{d}$ for random vectors).
+\end{itemize}
+If two constituents are \emph{not} orthogonal (say $\langle v_1, v_2\rangle = \rho \ne 0$), include the cross-term $2\rho$ in $\|B\|^2 = \sum_i \|v_i\|^2 + 2\sum_{i<j}\langle v_i, v_j\rangle$ and in $\langle B, v_1\rangle = 1 + \rho$: the $1/\sqrt{K}$ shortcut assumes orthogonality!
+
+\begin{center}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.5cm}, width=0.46\textwidth, height=4.8cm]
+\nextgroupplot[ybar, bar width=11pt, ymin=-0.15, ymax=0.75,
+  xtick={0,1,2,3,4,5}, xticklabels={CIR,SQR,TRI,RED,GRN,BLU},
+  xticklabel style={font=\scriptsize}, ylabel={similarity to $\hat B$},
+  title={$\hat B \propto \mathrm{CIR}+\mathrm{SQR}+\mathrm{TRI}$ ($d=256$)}]
+  \addplot[fill=cA!75, draw=cA!90!black] table[x=i, y=sim] {pn5_data/bundle_bars.dat};
+  \draw[dashed, black] (axis cs:-0.5,0.577) -- (axis cs:5.5,0.577);
+  \node[font=\scriptsize, anchor=south east] at (axis cs:5.4,0.58) {$1/\sqrt{3}\approx 0.58$};
+\nextgroupplot[xmode=log, xmin=1.8, xmax=300, ymin=0, ymax=0.8,
+  xlabel={bundle size $K$}, ylabel={similarity ($d=256$)},
+  title={Graceful degradation as $K$ grows}, legend pos=north east]
+  \addplot[cA, very thick, mark=*] table[x=K, y=mean] {pn5_data/bundle_k.dat};
+  \addplot[black, thick, dashed] table[x=K, y=theory] {pn5_data/bundle_k.dat};
+  \addplot[cD, very thick, dotted] table[x=K, y=distractor] {pn5_data/bundle_k.dat};
+  \legend{constituent, $1/\sqrt{K}$, $|\text{distractor}|$}
+\end{groupplot}
+\end{tikzpicture}
+\end{center}
+
+\begin{key}
+\textbf{Capacity and graceful degradation.} Constituents remain distinguishable from random distractors while $1/\sqrt{K}$ is well above $1/\sqrt{d}$ (i.e., $K \ll d$). For example, requiring $1/\sqrt{K} \ge c/\sqrt{d}$ yields $K \le d / c^2$ (at $d = 256$ and $c = 2$, $K \le 64$). Notice that performance degrades \emph{smoothly} rather than crashing at a hard limit---just like human working memory.
+\end{key}
+
+\textbf{Why $+$ cannot solve the Binding Problem.} If you encode ``blue square and red circle'' as $\Obj{BLUE} + \Obj{SQUARE} + \Obj{RED} + \Obj{CIRCLE}$, the sum is identical to ``red square and blue circle'': because $+$ is symmetric and preserves similarity to all four symbols, you cannot tell which colour belongs to which shape.
+
+%=====================================================================
+\section{Binding ($\CC$), circular convolution, unitary vectors, \& DFT cost}
+
+Ross Gayler (2003) identified four core operations of a \textbf{Vector Symbolic Algebra (VSA)}: (1)~Binding ($\CC: \mathbb{R}^d \times \mathbb{R}^d \to \mathbb{R}^d$), (2)~Bundling ($+: \mathbb{R}^d \times \mathbb{R}^d \to \mathbb{R}^d$), (3)~Permutation (not emphasized in this course), and (4)~Similarity ($\mathrm{sim}: \mathbb{R}^d \times \mathbb{R}^d \to \mathbb{R}$).
+
+\subsection*{Three required properties of a binding operator $\CC$}
+\begin{enumerate}
+\item \textbf{Preservation of dimensionality:} $\CC: \mathbb{R}^d \times \mathbb{R}^d \to \mathbb{R}^d$ (unlike tensor products $\mathbb{R}^{d^2}$).
+\item \textbf{Approximately reversible:} $x \approx (x \CC y) \CC y^{-1}$ (so bound components can be queried back).
+\item \textbf{Dissimilar to inputs:} $\langle x \CC y, x\rangle \approx 0$ and $\langle x \CC y, y\rangle \approx 0$ in high $d$ (unlike $+$, so bound structures cannot be confused with their parts).
+\end{enumerate}
+
+Candidate binding operators from Lecture~10: binary XOR ($\oplus$), Hadamard element-wise product ($\odot$), and \textbf{circular convolution} ($\CC$, Tony Plate 1995, Holographic Reduced Representations), which is the standard SPA binding operator. Geometrically, circular convolution compresses the $d\times d$ outer product $x \otimes y$ by summing along its $d$ wrap-around anti-diagonals.
+
+\subsection*{Circular convolution and involution}
+
+For $x, y \in \mathbb{R}^d$ (0-indexed), $z = x \CC y$ is defined by
+\[
+\boxed{\ z_i = \sum_{j=0}^{d-1} x_j\, y_{(i - j)\bmod d}, \qquad i = 0, 1, \dots, d-1\ }
+\]
+Explicitly for $d = 4$:
+\[
+\begin{pmatrix}x_0\\x_1\\x_2\\x_3\end{pmatrix} \CC \begin{pmatrix}y_0\\y_1\\y_2\\y_3\end{pmatrix} =
+\begin{pmatrix}
+x_0 y_0 + x_1 y_3 + x_2 y_2 + x_3 y_1 \\
+x_0 y_1 + x_1 y_0 + x_2 y_3 + x_3 y_2 \\
+x_0 y_2 + x_1 y_1 + x_2 y_0 + x_3 y_3 \\
+x_0 y_3 + x_1 y_2 + x_2 y_1 + x_3 y_0
+\end{pmatrix}.
+\]
+\textbf{Algebraic properties:} $\CC$ is \textbf{commutative} ($x \CC y = y \CC x$), \textbf{associative} ($(x\CC y)\CC z = x\CC(y\CC z)$), \textbf{distributive over $+$} ($x\CC(y+z) = x\CC y + x\CC z$), and has identity element $e_0 = (1, 0, \dots, 0)$.
+
+\textbf{Approximate inverse (involution):} keep component $0$ and reverse the remaining $d - 1$ components:
+\[
+\boxed{\ \inv{x} = (x_0,\, x_{d-1},\, x_{d-2},\, \dots,\, x_2,\, x_1)\ }
+\]
+Unbinding $c$ with $x$ is simply $c \CC \inv{x}$. (Note: one can also solve a least-squares inverse minimizing $\|y \CC x \CC x^{-1} - y\|^2$, but the involution is linear, requires no inversion, and is exact for unitary vectors.)
+
+\textbf{Worked check (shift vector in $\mathbb{R}^4$).} Let $q = (0, 1, 0, 0)$ and $v = (2, 3, -1, 4)$. Convolving with $q$ cyclically shifts components down by $1$: $v \CC q = (4, 2, 3, -1)$. Its involution is $\inv{q} = (0, 0, 0, 1)$ (shifts up by $1$), so $q \CC \inv{q} = (1, 0, 0, 0) = e_0$, and $(v \CC q) \CC \inv{q} = (2, 3, -1, 4) = v$ exactly!
+
+\subsection*{Unitary vectors and encoding integers / list positions}
+
+\begin{key}
+A vector $x \in \mathbb{R}^d$ is \textbf{unitary} if binding with $x$ preserves the norm of \emph{every} vector:
+\[
+\|y \CC x\| = \|y\| \quad \text{for all } y \in \mathbb{R}^d
+\quad\Longleftrightarrow\quad
+|\mathcal{DFT}(x)_k| = 1 \quad \text{for all } k = 0, \dots, d-1.
+\]
+\end{key}
+
+\textbf{Why the Fourier condition matters:}
+\begin{enumerate}
+\item Taking the involution conjugates the DFT: $\mathcal{DFT}(\inv{x})_k = \overline{\mathcal{DFT}(x)_k}$. When $|\mathcal{DFT}(x)_k| = 1$, $\overline{z} = 1/z$, so $\mathcal{DFT}(x \CC \inv{x})_k = |\mathcal{DFT}(x)_k|^2 = 1 \implies x \CC \inv{x} = e_0$: \textbf{the involution is the exact inverse!}
+\item Repeated binding of a unitary vector $\Obj{ONE}$ encodes integers (or list positions $\Obj{POS}_k = \Obj{POS}^k$):
+\[
+\Obj{NUMBER-}k = \underbrace{\Obj{ONE} \CC \cdots \CC \Obj{ONE}}_{k\text{ times}} = \mathcal{DFT}^{-1}\!\bigl(\mathcal{DFT}(\Obj{ONE})^k\bigr),
+\]
+where $(\cdot)^k$ is element-wise (Hadamard) exponentiation. Because $|\mathcal{DFT}(\Obj{ONE})_k| = 1$, repeated powers never explode or vanish! (Note: this formula also works for continuous real $k$, which leads to Spatial Semantic Pointers in Lecture~14.)
+\end{enumerate}
+
+\begin{trap}
+\textbf{Unit length ($\|x\| = 1$) does NOT mean unitary!} For example, $\hat x = \frac{1}{\sqrt{2}}(1, 1, 0, 0)$ has $\|\hat x\| = 1$, yet its DFT magnitudes are $(\sqrt{2}, 1, 0, 1) \ne (1, 1, 1, 1)$. Convolving with $w = (1, -1, 1, -1)$ gives $\hat x \CC w = (0, 0, 0, 0)$, completely destroying the vector! Conversely, $q = (0, 1, 0, 0)$ IS unitary, but in $\mathbb{R}^4$ it has period $4$ ($q^{\CC 4} = e_0$, $q^{\CC 5} = q$), so it collides in any list longer than $4$; a random unitary vector in $d = 256$ has distinct powers for realistic list lengths.
+\end{trap}
+
+\subsection*{Making circular convolution cheap in neurons (DFT theorem)}
+
+Computing $z_i = \sum_{j=0}^{d-1} x_j y_{(i-j)\bmod d}$ directly requires $d^2$ real scalar multiplications. At $d = 256$, that is $256^2 = 65{,}536$ multiplications; at $\sim 100$ neurons per product, that would need $\sim 6.5 \times 10^6$ neurons just to bind two vectors!
+
+The convolution theorem turns circular convolution into element-wise (Hadamard) multiplication in the Fourier domain:
+\[
+\boxed{\ z = \mathcal{DFT}^{-1}\!\bigl(\mathcal{DFT}(x) \odot \mathcal{DFT}(y)\bigr) = T^{-1}\!\bigl((Tx) \odot (Ty)\bigr)\ }
+\]
+\textbf{Why this saves millions of neurons in the NEF:}
+\begin{itemize}
+\item $T$ and $T^{-1}$ are \textbf{fixed linear transformations}, so they are folded directly into the connection decoders / transform matrices at \textbf{zero extra neuron cost}.
+\item Only $d$ complex element-wise multiplications remain ($O(d)$ neurons instead of $O(d^2)$!), implemented efficiently in \texttt{nengo.networks.CircularConvolution}.
+\end{itemize}
+
+\begin{howto}
+\textbf{Linear transform vs.\ nonlinear population.}
+\begin{itemize}
+\item \emph{Zero extra nonlinear population (just a connection transform):} scaling $c x$, involution $\inv{x}$ (fixed permutation matrix), binding/unbinding with a \textbf{fixed constant} cue $x \mapsto x \CC \inv{c}$ (fixed circulant matrix), or bundling two states $x + y$ (summing two incoming connections into a target ensemble).
+\item \emph{Needs a nonlinear population:} binding/unbinding \textbf{two represented states} $x \CC y$ (bilinear: $(2x)\CC(2y) = 4(x\CC y) \ne 2(x\CC y)$, so an intermediate population must see both operands jointly to multiply their Fourier components) and \textbf{cleanup} ($\arg\max$, strongly nonlinear).
+\end{itemize}
+\end{howto}
+
+%=====================================================================
+\section{Sentences, cleanup memory, and Raven's matrices}
+
+\subsection*{Encoding structured sentences and answering Jackendoff's challenges}
+
+Roles and fillers live in the same $\mathbb{R}^d$. Bind each filler to its role with $\CC$, then bundle the pairs with $+$:
+\begin{itemize}
+\item \textbf{Binding Problem:} ``red square and blue circle'' $\to \Obj{RED}\CC\Obj{SQUARE} + \Obj{BLUE}\CC\Obj{CIRCLE}$.
+\item \textbf{Simple sentence:} ``the dog chases the cat'' $\to S = \Obj{DOG}\CC\Obj{SUBJ} + \Obj{CHASE}\CC\Obj{VERB} + \Obj{CAT}\CC\Obj{OBJ}$.
+\item \textbf{Nested sentence:} ``Anne knows that Bill thinks that Charlie likes Dave'' $\to$
+\[
+\begin{aligned}
+&\Obj{SUBJ}\CC\Obj{ANNE} + \Obj{ACT}\CC\Obj{KNOWS} \\
+&\quad + \Obj{OBJ}\CC\Bigl(\Obj{SUBJ}\CC\Obj{BILL} + \Obj{ACT}\CC\Obj{THINKS} + \Obj{OBJ}\CC\bigl(\Obj{SUBJ}\CC\Obj{CHARLIE} + \Obj{ACT}\CC\Obj{LIKES} + \Obj{OBJ}\CC\Obj{DAVE}\bigr)\Bigr).
+\end{aligned}
+\]
+\item \textbf{Problem of Two:} ``the little star is beside the big star'' $\to$
+\[
+\Obj{OBJ1}\CC(\Obj{TYPE}\CC\Obj{STAR} + \Obj{SIZE}\CC\Obj{LITTLE}) + \Obj{OBJ2}\CC(\Obj{TYPE}\CC\Obj{STAR} + \Obj{SIZE}\CC\Obj{BIG}) + \Obj{REL}\CC\Obj{BESIDE}.
+\]
+The same \Obj{STAR} vector appears twice without collision because each copy is bound to a distinct object role (\Obj{OBJ1} vs.\ \Obj{OBJ2}).
+\item \textbf{Problem of Variables:} encode the rule $\Obj{RULE} = \Obj{RED}\CC\Obj{NOUN}$ and a variable assignment $\Obj{VAR} = \Obj{BALL}\CC\inv{\Obj{NOUN}}$. Binding them fills the slot:
+\[
+\Obj{RULE}\CC\Obj{VAR} = (\Obj{RED}\CC\Obj{NOUN})\CC(\Obj{BALL}\CC\inv{\Obj{NOUN}}) = \Obj{RED}\CC\Obj{BALL}\CC(\Obj{NOUN}\CC\inv{\Obj{NOUN}}) \approx \Obj{RED}\CC\Obj{BALL}.
+\]
+Note where \textbf{commutativity} was used: moving \Obj{NOUN} past \Obj{BALL} to meet $\inv{\Obj{NOUN}}$. With a non-commutative binding operator, you would define $\Obj{VAR} = \inv{\Obj{NOUN}}\CC\Obj{BALL}$ instead.
+\item \textbf{Working vs.\ Long-Term Memory:} solved by the NEF substrate itself---working memory is the current vector encoded in \textbf{neural activities}, while long-term memory (e.g., an associative memory) is stored in \textbf{synaptic connection weights}.
+\end{itemize}
+
+\subsection*{Why unbinding is only approximate, and why cleanup is essential}
+
+Suppose $S = \sum_{k=1}^M R_k \CC F_k$ with unitary roles $R_k$ and unit fillers $F_k$. Querying role $1$ via distributivity gives:
+\[
+S \CC \inv{R_1} = \underbrace{(R_1 \CC \inv{R_1}) \CC F_1}_{\text{signal } = F_1} + \underbrace{\sum_{k=2}^M R_k \CC F_k \CC \inv{R_1}}_{\text{noise (cross-terms)}} \approx F_1.
+\]
+Even when $R_1$ is unitary so $R_1 \CC \inv{R_1} = e_0$, the $M - 1$ cross-terms \emph{remain in the sum}. None of them matches any vocabulary symbol, so each acts like an independent random unit vector with dot-product SD $\approx 1/\sqrt{d}$ against any vocabulary item. Summing $M - 1$ independent cross-terms gives total distractor noise standard deviation:
+\[
+\boxed{\ \mathrm{SD}_{\text{noise}} \approx \sqrt{\frac{M - 1}{d}}\ }
+\]
+(Notice: even the dot product with the true filler $F_1$ is $1 + \text{small noise}$, e.g., $0.99$ rather than $1.00$.)
+
+\textbf{Cleanup memory} takes this noisy query vector and returns the vocabulary item with the largest dot product: $\arg\max_{v \in \mathcal{V}} \langle \text{query}, v\rangle$. This restores an exact, noise-free symbol vector, making VSA behave like true symbolic computation!
+
+\begin{center}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.5cm}, width=0.46\textwidth, height=4.8cm]
+\nextgroupplot[ybar, bar width=6pt, ymin=-0.25, ymax=1.12,
+  xtick={0,1,2,3,4,5}, xticklabels={COL,SHP,RED,BLU,CIR,SQR},
+  xticklabel style={font=\scriptsize}, ylabel={dot product},
+  title={Unbinding $S$ ($d=256$, PN5 \S3c)}, legend pos=north east]
+  \addplot[fill=cD!75, draw=cD!90!black] table[x=i, y=color] {pn5_data/query_bars.dat};
+  \addplot[fill=cA!75, draw=cA!90!black] table[x=i, y=shape] {pn5_data/query_bars.dat};
+  \legend{$S\CC\inv{\mathrm{COL}}$, $S\CC\inv{\mathrm{SHP}}$}
+\nextgroupplot[xmin=0, xmax=530, ymin=0, ymax=1.05,
+  xlabel={dimension $d$}, ylabel={cleanup accuracy},
+  title={Cleanup vs.\ $d$ (20 fillers, PN5 \S4b)}, legend pos=south east]
+  \addplot[cA, very thick, mark=*] table[x=d, y=acc4] {pn5_data/cleanup_acc.dat};
+  \addplot[cD, very thick, mark=square*] table[x=d, y=acc12] {pn5_data/cleanup_acc.dat};
+  \legend{$M=4$ roles, $M=12$ roles}
+\end{groupplot}
+\end{tikzpicture}
+\end{center}
+
+Because $\mathrm{SD}_{\text{noise}} \approx \sqrt{(M-1)/d}$, increasing $M$ from $4$ to $12$ multiplies $M - 1$ by $11/3 \approx 3.67$, so you need roughly $3.67\times$ higher $d$ to maintain the same signal-to-noise ratio!
+
+\subsection*{Raven's Progressive Matrices: extract, average, apply}
+
+In Raven's $3 \times 3$ IQ puzzles (cells $C_1, \dots, C_8$ known; predict $C_9$):
+\begin{enumerate}
+\item \textbf{Encode each cell} as a role--filler bundle (e.g., $C_1 = \Obj{ONE}\CC\Obj{P1}$, $C_2 = \Obj{ONE}\CC\Obj{P1} + \Obj{ONE}\CC\Obj{P2}$, etc.).
+\item \textbf{Extract the horizontal transform} between adjacent cells by unbinding:
+\[
+T_1 = C_2 \CC C_1^{-1}, \quad T_2 = C_3 \CC C_2^{-1}, \quad T_3 = C_5 \CC C_4^{-1}, \quad T_4 = C_6 \CC C_5^{-1}, \quad T_5 = C_8 \CC C_7^{-1}.
+\]
+\item \textbf{Average} the transforms to cancel out per-pair noise: $T = \frac{1}{5}(T_1 + T_2 + T_3 + T_4 + T_5)$.
+\item \textbf{Predict and clean up:} $C_9 = C_8 \CC T$, then pick the candidate answer with the highest dot product to $C_9$.
+\end{enumerate}
+
+\textbf{Mini algebraic example:} If $C_1 = \Obj{ONE}\CC\Obj{TRI}$, $C_2 = \Obj{ONE}\CC\Obj{TRI} + \Obj{ONE}\CC\Obj{CIR}$, $C_3 = \Obj{TWO}\CC\Obj{TRI}$, then (assuming unitary vectors and exact unbinding):
+\[
+T = C_2 \CC \inv{C_1} = (\Obj{ONE}\CC\Obj{TRI} + \Obj{ONE}\CC\Obj{CIR}) \CC (\inv{\Obj{ONE}}\CC\inv{\Obj{TRI}}) = e_0 + \Obj{CIR}\CC\inv{\Obj{TRI}}.
+\]
+Applying $T$ to $C_3 = \Obj{TWO}\CC\Obj{TRI}$ gives
+\[
+C_4 = C_3 \CC T = \Obj{TWO}\CC\Obj{TRI}\CC e_0 + \Obj{TWO}\CC\Obj{TRI}\CC\Obj{CIR}\CC\inv{\Obj{TRI}} = \Obj{TWO}\CC\Obj{TRI} + \Obj{TWO}\CC\Obj{CIR}:
+\]
+it automatically copies the rule ``keep what is there and add a circle of the same count'' onto Row~2!
+
+%=====================================================================
+\section{The Semantic Pointer Architecture: shallow vs.\ deep semantics}
+
+VSAs alone are an \emph{algebra}, not a full cognitive architecture: they do not tell us where symbols come from (perception), how they cause behaviour (motor control), or \emph{when} to perform operations (control). The \textbf{Semantic Pointer Architecture (SPA)} combines:
+\begin{enumerate}
+\item \textbf{VSAs} (circular convolution for syntax/composition),
+\item \textbf{Hierarchical compression/decompression} (deep semantics for perception and action),
+\item \textbf{Basal ganglia--thalamus--cortex control loop} (action selection and routing),
+\item \textbf{NEF} (spiking neural compiler, working memory, and learning).
+\end{enumerate}
+
+\begin{key}
+\textbf{The Semantic Pointer Hypothesis:} Higher-level cognitive functions in biological systems are made possible by \emph{semantic pointers}---neural representations that carry partial semantic content and are composable into the representational structures necessary to support complex cognition.
+\end{key}
+
+\subsection*{Symbol grounding, shallow semantics, and deep semantics}
+
+A \textbf{symbol} is a short vehicle pointing to a richer meaning. The \textbf{symbol grounding problem} is that linking arbitrary labels only to other arbitrary labels (like ASCII bytes \texttt{0x54 0x52 0x45 0x45} for \Obj{TREE} inside a logical database such as Cyc) never connects those symbols to sensory or motor experience of the world.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}p{0.20\textwidth}p{0.37\textwidth}p{0.37\textwidth}@{}}
+\toprule
+Type & What it is & Course examples \\
+\midrule
+\textbf{Shallow semantics} & Meaning comes \emph{only} from relations among labels; no link to sensory/motor signals. & Logical databases (Cyc); random VSA vectors (\texttt{nengo.spa}); \textbf{word2vec} embeddings ($\Obj{WOMAN} + (\Obj{KING} - \Obj{MAN}) \approx \Obj{QUEEN}$, $\Obj{SPACE} + (\Obj{SHIPS} - \Obj{WATER}) \approx \Obj{SPACESHIP}$). \\
+\textbf{Deep semantics} & Pointer is produced by \emph{partly reversible compression} of sensory input, or decompressed into motor commands. & Visual hierarchy (V1 $\to$ V2 $\to$ V4 $\to$ IT $\to$ semantic pointer); motor hierarchy (PM/SMA pointer ``reach bottle'' $\to$ M1/S1/S2/cerebellum $\to$ muscle tensions). \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Dereferencing and mental imagery:} Just as a C pointer can be dereferenced to inspect the full object in memory, a perceptual semantic pointer can be \textbf{decompressed}: \emph{clamp the top layer of the visual hierarchy to the semantic pointer and run the hierarchy backwards} toward the input layer to reconstruct the most likely sensory image. That backward pass is \textbf{mental imagery}.
+
+\textbf{Perception and action are reverses of each other:}
+\begin{itemize}
+\item \textbf{Perception (compression):} high-dimensional sensory input (pixels/receptors) $\longrightarrow$ low-dimensional semantic pointer. Different styles of a handwritten ``5'' produce slightly different pointers.
+\item \textbf{Action (decompression):} low-dimensional motor semantic pointer (e.g., ``reach the bottle'' in PM/SMA) $\longrightarrow$ high-dimensional motor plan (muscle tensions over time via M1, S1, S2, cerebellum).
+\end{itemize}
+
+\begin{trap}
+\textbf{Two classic traps:} (1) Calling \texttt{word2vec} ``deep semantics'' because it solves analogies like $\Obj{KING}-\Obj{MAN}+\Obj{WOMAN}\approx\Obj{QUEEN}$. It is \emph{shallow}: derived purely from text co-occurrence, with no sensory/motor grounding. (2) Assuming \texttt{nengo.spa} pointers are deep. By default, \texttt{nengo.spa} draws \emph{random} unit vectors (shallow) and implements the VSA algebra, working memory, and BG control---omitting the perceptual/motor compression hierarchies.
+\end{trap}
+
+\subsection*{Question answering in \texttt{nengo.spa}}
+
+In \texttt{nengo.spa}, \texttt{spa.Input} replaces \texttt{nengo.Node}, \texttt{spa.State} replaces \texttt{nengo.Ensemble} (actually an \texttt{EnsembleArray} holding a $D$-dimensional semantic pointer), and \texttt{spa.Cortical} wires permanent routes:
+\begin{center}
+\texttt{conv = colour * shape}, \qquad \texttt{out = conv * \textasciitilde cue}.
+\end{center}
+Here \texttt{*} creates an implicit circular-convolution subnetwork (because two represented states are being multiplied) and \texttt{\textasciitilde} applies the involution (a fixed linear permutation). Crucially, \texttt{spa.Cortical} actions run \emph{continuously}---they are fixed routes, not conditional decisions. Below is the spiking Nengo simulation when \texttt{colour}/\texttt{shape} alternate (\Obj{RED}/\Obj{CIRCLE}, \Obj{BLUE}/\Obj{SQUARE}) and \texttt{cue} cycles through \Obj{ZERO}, \Obj{CIRCLE}, \Obj{RED}, \Obj{ZERO}, \Obj{SQUARE}, \Obj{BLUE}:
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=0.86\textwidth, height=4.4cm, xmin=0, xmax=3.0, ymin=-0.35, ymax=1.05,
+  xlabel={$t$ (s)}, ylabel={similarity of \texttt{out}},
+  title={Spiking \texttt{nengo.spa} question answering ($D=32$, Lecture 11)},
+  title style={yshift=16pt},
+  legend style={at={(0.5,1.02)}, anchor=south, legend columns=4}, legend cell align=left]
+  \addplot[cD, very thick] table[x=t, y=RED] {pn5_data/qa_output.dat};
+  \addplot[cA, very thick] table[x=t, y=BLUE] {pn5_data/qa_output.dat};
+  \addplot[cC, thick, dashed] table[x=t, y=CIRCLE] {pn5_data/qa_output.dat};
+  \addplot[cB, thick, dashed] table[x=t, y=SQUARE] {pn5_data/qa_output.dat};
+  \legend{RED, BLUE, CIRCLE, SQUARE}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+%=====================================================================
+\section{Neural working memory: recency, primacy, and serial recall (OSE)}
+
+A \texttt{spa.State} working memory is simply a $D$-dimensional NEF recurrent integrator (Lecture~6!). If both the recurrent connection and the input connection use synaptic time constant $\tau$, with feedback transform $A'$ and input transform $B'$, then the represented vector $x(t) \in \mathbb{R}^D$ obeys
+\[
+\boxed{\ \dot x = A x + B u, \qquad A = \frac{A' - I}{\tau}, \qquad B = \frac{B'}{\tau}\ }
+\]
+When the input switches between orthonormal unit pointers (say \Obj{CAT} and \Obj{DOG}), each pointer's coefficient $c(t) = \langle x(t), \Obj{CAT}\rangle$ obeys the scalar ODE $\dot c = A c + B u_c(t)$ independently! For a constant drive $u_c$ over duration $h$ starting from $c_0$:
+\[
+c(t_0 + h) = \begin{cases}
+c_0 + B u_c\, h, & A = 0 \quad (A' = 1), \\[4pt]
+e^{Ah} c_0 + \dfrac{B u_c}{A}\bigl(e^{Ah} - 1\bigr), & A \ne 0 \quad (A' \ne 1).
+\end{cases}
+\]
+When input turns off ($u_c = 0$), the coefficient simply evolves as $c(t_0 + h) = e^{Ah} c_0$:
+\begin{itemize}
+\item \textbf{$A' = 1 \implies A = 0$ (ideal integrator):} ramps linearly while input is on, \textbf{holds} constant when input stops. In real spiking neurons over long runs (e.g., 20~s in PN5~\S5c), static decoder distortion and spike noise cause gradual drift (and radius saturation caps the norm).
+\item \textbf{$A' < 1 \implies A < 0$ (leaky integrator $\to$ Recency):} decays exponentially toward $0$ with $\tau_{\mathrm{eff}} = \tau / (1 - A')$ once input stops; steady state under constant unit input is $B/|A| = B'/(1 - A')$. Earlier items have decayed longer, so the \textbf{most recent} items have the largest amplitude. Lecture~11 assigns recency to \textbf{prefrontal cortex (PFC)}.
+\item \textbf{$A' > 1 \implies A > 0$ (amplifying/growing integrator $\to$ Primacy):} grows exponentially ($\dot c = A c$ when $u = 0$) until neurons saturate. Earlier items have been growing for longer, so the \textbf{earliest} items dominate! Lecture~11 assigns primacy to the \textbf{hippocampus} (episodic memory).
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.5cm}, width=0.46\textwidth, height=4.8cm]
+\nextgroupplot[xmin=0, xmax=2, ymin=-0.05, ymax=0.65,
+  xlabel={$t$ (s)}, ylabel={similarity}, title={Exact ODE ($B'=0.1, \tau=0.1$)},
+  legend style={at={(0.98,0.58)}, anchor=east, font=\tiny}, legend cell align=left]
+  \addplot[cA, very thick] table[x=t, y=cat_a10] {pn5_data/memory_ode.dat};
+  \addplot[cA, thick, dashed] table[x=t, y=dog_a10] {pn5_data/memory_ode.dat};
+  \addplot[cD, very thick] table[x=t, y=cat_a05] {pn5_data/memory_ode.dat};
+  \addplot[cD, thick, dashed] table[x=t, y=dog_a05] {pn5_data/memory_ode.dat};
+  \legend{{CAT $A'=1$},{DOG $A'=1$},{CAT $A'=0.5$},{DOG $A'=0.5$}}
+\nextgroupplot[xmin=0, xmax=3.0, ymin=-0.35, ymax=0.95,
+  xlabel={$t$ (s)}, ylabel={memory similarity}, title={Spiking Nengo memory ($D=32$, PN5 \S5)},
+  legend pos=north east, legend cell align=left]
+  \addplot[cA, very thick] table[x=t, y=mCAT] {pn5_data/neural_memory.dat};
+  \addplot[cD, very thick] table[x=t, y=mDOG] {pn5_data/neural_memory.dat};
+  \addplot[cC, thick, dotted] table[x=t, y=mBEAR] {pn5_data/neural_memory.dat};
+  \legend{CAT, DOG, BEAR}
+\end{groupplot}
+\end{tikzpicture}
+\end{center}
+
+\begin{trap}
+\textbf{Never confuse Nengo's feedback $A'$ and input transform $B'$ with continuous-time $A$ and $B$!} With $\tau = 0.1\,\mathrm{s}$, feedback $A' = 0.5$ gives $A = (0.5 - 1)/0.1 = -5\,\mathrm{s}^{-1}$ (not $0.5$!), and input transform $B' = 0.1$ gives $B = 0.1/0.1 = 1\,\mathrm{s}^{-1}$ (not $0.1$!). Also do not swap recency and primacy: $A < 0$ (leak) favours \emph{recent} items; $A > 0$ (growth) favours \emph{early} (primal) items.
+\end{trap}
+
+\subsection*{Ordinal Serial Encoding (OSE) and the serial-position curve}
+
+To recall a list of words \emph{in order} (delayed serial recall, Jahnke 1968), simply summing items loses order. Instead, OSE binds each item to a position pointer generated on the fly by repeatedly binding a unitary vector \Obj{POS}:
+\[
+\Obj{POS}_i = \underbrace{\Obj{POS}\CC\cdots\CC\Obj{POS}}_{i\text{ times}}, \qquad M = \sum_{i=1}^L \Obj{ITEM}_i \CC \Obj{POS}_i.
+\]
+\textbf{Recall procedure for position $k$:}
+\begin{enumerate}
+\item Unbind $M$ with $\inv{\Obj{POS}_k}$ to obtain $\approx \Obj{ITEM}_k + \text{noise}$.
+\item Pass through \textbf{cleanup memory} to recover the clean $\Obj{ITEM}_k$.
+\item \textbf{Subtract} the recalled item (or inhibit it in the cleanup/memory) before recalling position $k+1$ so already-recalled items do not win again or add interference. \emph{Cleanup must occur before subtraction}: subtracting the raw noisy unbinding would leave residual error or corrupt remaining items.
+\end{enumerate}
+
+Combining a \textbf{recency} memory (PFC, $A' < 1$) and a \textbf{primacy} memory (hippocampus, $A' > 1$) makes both the start and the end of the list stronger than the middle, reproducing the classic U-shaped human serial-position curve:
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=0.76\textwidth, height=4.6cm, xmin=0.5, xmax=7.5, ymin=0, ymax=0.52,
+  xlabel={list position}, ylabel={relative strength}, xtick={1,...,7},
+  title={Recency (PFC) + Primacy (Hippocampus) = U-shaped serial-position effect},
+  legend style={at={(0.5,0.96)}, anchor=north}, legend cell align=left]
+  \addplot[cA, very thick, mark=*] table[x=pos, y=recency] {pn5_data/serial_strength.dat};
+  \addplot[cD, very thick, mark=square*] table[x=pos, y=primacy] {pn5_data/serial_strength.dat};
+  \addplot[black, very thick, mark=triangle*] table[x=pos, y=combined] {pn5_data/serial_strength.dat};
+  \legend{{recency ($A' < 1$, PFC)}, {primacy ($A' > 1$, Hippocampus)}, combined}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\textbf{Evaluating NEF models:} Always repeat simulations across multiple random seeds (different $x$-intercepts, max rates, and encoders $\leftrightarrow$ different human ``participants'') and report the distribution (e.g., box plots with median, quartiles, 10--90\% range).
+
+%=====================================================================
+\section{Cognitive control: action selection, Basal Ganglia, and Spaun}
+
+Control in the SPA has two parts: \textbf{action selection} (deciding \emph{what} to do now) and \textbf{routing} (sending the right semantic pointer to the right place at the right time). An ``action'' can be physical (move arm) or cognitive (shift attention, update working memory, recall from LTM)---both are implemented by \emph{routing}.
+
+In reinforcement learning, cortex computes a \textbf{utility} $Q(s, a)$ for each candidate action in the current state $s$; the policy selects $\arg\max_a Q(s, a)$. Neurophysiologically, \textbf{dopamine} levels in the basal ganglia correspond to \textbf{reward prediction error}.
+
+\subsection*{Why naive lateral (mutual) inhibition fails}
+
+One might try selecting the largest utility with a recurrent winner-take-all population using positive self-excitation $e$ on the diagonal and mutual inhibition $i = -1$ off the diagonal. Two failure modes arise:
+\begin{enumerate}
+\item \textbf{Hysteresis (latching):} If self-excitation $e$ is too large (e.g., $e = 0.5$ instead of $0.1$), the current winner latches on and refuses to switch even after another action's utility becomes strictly larger.
+\item \textbf{Scale/spacing sensitivity:} Hard to tune across utility scales and large numbers of actions---a network tuned for $[0.9, 0.9, 0.95, 0.9]$ may fail on $[0.2, 0.2, 0.25, 0.2]$ (or vice versa).
+\end{enumerate}
+
+\subsection*{The Basal Ganglia--Thalamus--Cortex loop (Gurney, Prescott, Redgrave 2001)}
+
+The brain solves scalable, hysteresis-free action selection using the basal ganglia:
+
+\begin{center}
+\begin{tikzpicture}[
+  box/.style={draw=black!75, rounded corners=2pt, fill=gray!10, minimum width=1.9cm, minimum height=0.85cm, align=center, font=\footnotesize\bfseries},
+  exc/.style={-{Stealth[length=2.2mm]}, thick, cA},
+  inh/.style={-{Circle[length=1.8mm]}, thick, cD},
+  node distance=1.1cm and 1.3cm
+]
+  \node[box, minimum height=2.6cm] (ctx) {Cortex\\[-2pt]{\scriptsize utilities $Q(s,a)$}};
+  \node[box, right=1.3cm of ctx, yshift=0.95cm] (d2) {Striatum D2};
+  \node[box, right=1.3cm of ctx] (stn) {STN\\[-2pt]{\scriptsize (hyperdirect)}};
+  \node[box, right=1.3cm of ctx, yshift=-0.95cm] (d1) {Striatum D1\\[-2pt]{\scriptsize (direct)}};
+  \node[box, right=1.3cm of d2] (gpe) {GPe};
+  \node[box, right=3.5cm of d1] (gpi) {GPi / SNr\\[-2pt]{\scriptsize (output)}};
+  \node[box, right=1.65cm of gpi, fill=Green!10] (thal) {Thalamus\\[-2pt]{\scriptsize (routing)}};
+
+  \draw[exc] (ctx.east |- d2.west) -- (d2.west);
+  \draw[exc] (ctx.east) -- (stn.west);
+  \draw[exc] (ctx.east |- d1.west) -- (d1.west);
+  \draw[inh] (d2.east) -- node[above, font=\scriptsize] {1-to-1} (gpe.west);
+  \draw[exc] (stn.east) -- node[above, sloped, font=\scriptsize] {diffuse} (gpe.south west);
+  \draw[inh] ([yshift=-3pt]gpe.south west) -- ([yshift=-5pt]stn.east);
+  \draw[exc] (stn.south east) -- node[above, sloped, font=\scriptsize] {diffuse} (gpi.north west);
+  \draw[inh] (gpe.south east) -- (gpi.north);
+  \draw[inh] (d1.east) -- node[below, font=\scriptsize] {1-to-1 inhibition} (gpi.west);
+  \draw[inh] (gpi.east) -- node[above, font=\scriptsize] {disinhibits} (thal.west);
+  \draw[exc, dashed] (thal.south) -- ++(0,-0.65) -| node[pos=0.25, below, font=\scriptsize] {opens selected cortical route} (ctx.south);
+\end{tikzpicture}
+\end{center}
+
+\begin{key}
+\textbf{Follow the sign flip (disinhibition)!}
+\begin{enumerate}
+\item The action with the \textbf{highest} utility drives Striatum D1 hardest on that channel.
+\item Striatum D1 \textbf{inhibits} GPi/SNr 1-to-1 $\implies$ the selected channel has the \textbf{LOWEST GPi output} (e.g., $[1, 1, 0, 1]$ if action~3 is selected). Meanwhile STN, D2, and GPe normalize the max operation across input scales.
+\item GPi/SNr tonically \textbf{inhibits} the Thalamus $\implies$ the \textbf{low} GPi channel \textbf{disinhibits} the Thalamus, releasing a \textbf{HIGH Thalamus output} on that channel ($[0, 0, 1, 0]$), which opens the selected cortical route while keeping all other routes suppressed.
+\end{enumerate}
+\end{key}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.7cm}, width=0.45\textwidth, height=4.5cm,
+  xlabel={$t$ (s)}, xmin=0, xmax=1.2]
+\nextgroupplot[ymin=-0.1, ymax=2.2, ylabel={GPi rate ($-\texttt{bg.output}$)},
+  title={GPi: \textbf{low} channel is selected},
+  legend style={at={(1.16,1.30)}, anchor=south, legend columns=4}]
+  \addplot[cA, thick] table[x=t, y expr=-\thisrow{gpi0}] {pn5_data/bg_output.dat};
+  \addplot[cB, thick] table[x=t, y expr=-\thisrow{gpi1}] {pn5_data/bg_output.dat};
+  \addplot[cC, very thick] table[x=t, y expr=-\thisrow{gpi2}] {pn5_data/bg_output.dat};
+  \addplot[cD, thick] table[x=t, y expr=-\thisrow{gpi3}] {pn5_data/bg_output.dat};
+  \legend{home, wander, food, flee}
+\nextgroupplot[ymin=-0.05, ymax=1.15, ylabel={Thalamus output},
+  title={Thalamus: \textbf{high} channel is released}]
+  \addplot[cA, thick] table[x=t, y=th0] {pn5_data/bg_output.dat};
+  \addplot[cB, thick] table[x=t, y=th1] {pn5_data/bg_output.dat};
+  \addplot[cC, very thick] table[x=t, y=th2] {pn5_data/bg_output.dat};
+  \addplot[cD, thick] table[x=t, y=th3] {pn5_data/bg_output.dat};
+\end{groupplot}
+\end{tikzpicture}
+\end{center}
+{\footnotesize\emph{Note on Nengo sign convention:} In \texttt{nengo.networks.BasalGanglia}, \texttt{bg.output} includes the inhibitory minus sign (so losers sit near $-1$ to $-2$ and the winner sits near $0$). Plotting the positive GPi firing rate $-\texttt{bg.output}$ above matches the lecture's biological sketch: high on unselected channels, low ($\approx 0$) on the selected channel. Utilities switch at $t = 0.4$ and $0.8\,\mathrm{s}$ (winner: food $\to$ wander $\to$ flee) with zero latching.}
+
+\subsection*{Clinical evidence for Basal Ganglia function}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}p{0.20\textwidth}p{0.26\textwidth}p{0.46\textwidth}@{}}
+\toprule
+Condition & Cells lost & Behavioural / cognitive effect \\
+\midrule
+\textbf{Parkinson's disease} & \textbf{Substantia nigra pars compacta (SNc)} (dopamine neurons) & Extreme difficulty \emph{initiating} actions (physical movements first; cognitive effects in later stages). \\
+\textbf{Huntington's disease} & \textbf{Striatum} neurons & Failure to inhibit unwanted actions (\textbf{disinhibition}): small uncontrollable movements and trouble sequencing cognitive actions. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Spaun (Semantic Pointer Architecture Unified Network)}
+
+\textbf{Spaun} (Eliasmith et al., 2012) is the largest functional spiking brain model built with the SPA. Visual input is compressed into semantic pointers; a compact, reusable set of cortical modules (working memory, transformation/information encoding, reward evaluation) is flexibly routed by the basal ganglia--thalamus action-selection loop; and motor semantic pointers are decompressed into arm muscle commands. \textbf{Crucial claim:} the \emph{exact same} spiking neural network performs multiple distinct cognitive tasks---digit recognition, copy drawing, serial working memory, addition by counting, and Raven's-style pattern completion---without being rewired or reprogrammed between tasks.
+
+%=====================================================================
+\newpage
+\section{One-page exam cheat sheet}
+
+\begin{key}
+\textbf{Four golden rules on Test~5:} (1)~Name the operation ($+$, $\CC$, unbind with $\inv{\cdot}$, cleanup). (2)~Check whether a similarity is \emph{normalized} or not. (3)~Convert Nengo \texttt{spa.State} parameters via $A = (A'-I)/\tau$ and $B = B'/\tau$. (4)~Watch the GPi $\to$ Thalamus sign flip (low GPi $\implies$ high Thalamus).
+\end{key}
+
+\begin{center}
+{\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{0.22\textwidth}p{0.34\textwidth}p{0.39\textwidth}@{}}
+\toprule
+Concept & Formula / definition & Remember for the exam \\
+\midrule
+Random unit vectors & $\mathbb{E}[\langle x,y\rangle]=0$, $\mathrm{SD} = 1/\sqrt{d}$ & $d=64\to 0.125$; $d=256\to 0.0625$; $d=1024\to 0.03125$ \\
+Noisy copy & $\langle\hat v_{\mathrm{noisy}}, v\rangle \approx \dfrac{1}{\sqrt{1+d\sigma^2}}$ & Signal/distractor $\to 1/\sigma$; raising $d$ does \emph{not} beat large $\sigma$ \\
+Bundling ($K$ orthog.) & $\langle\hat B, v_i\rangle = 1/\sqrt{K}$ & Preserves similarity; fails as binding; capacity $K \ll d$ \\
+Circular convolution & $z_i = \sum_{j=0}^{d-1} x_j y_{(i-j)\bmod d}$ & Commutative, associative, distributive; identity $e_0=(1,0,\dots,0)$ \\
+Involution & $\inv{x} = (x_0, x_{d-1}, \dots, x_1)$ & Exact inverse iff unitary; conjugates DFT \\
+Unitary vector & $\|y\CC x\|=\|y\|\ \forall y \iff |\mathcal{F}(x)_k|=1$ & \textbf{Not} just $\|x\|=1$! Needed for $\Obj{ONE}^k$ \& $\Obj{POS}^k$ \\
+DFT efficiency & $z = T^{-1}(Tx \odot Ty)$ & $d^2 \to d$ products; $T, T^{-1}$ are linear (0 extra neurons); $x\CC y$ is still bilinear \\
+Unbinding $M$ pairs & $S\CC\inv{R_1} = F_1 + \text{noise}$ & $\mathrm{SD}_{\text{noise}} \approx \sqrt{(M-1)/d}$; cleanup ($\arg\max$) removes noise \\
+Jackendoff's 4 & Binding, Two, Variables, WM/LTM & VSA ($\CC$, roles, $\Obj{RULE}\CC\Obj{VAR}$), NEF (activity vs.\ weights) \\
+Failed models & LISA / Blackboard / Tensor & $10^{16}$ props / $5\times 10^8$ neurons / $d^n$ dims \\
+Raven's matrices & $T_i = C_{\text{next}}\CC C_{\text{prev}}^{-1}$, $C_9 = C_8\CC\bar T$ & Extract transforms, average, apply, clean up \\
+Shallow vs.\ Deep & Relational vs.\ compressed stimulus & word2vec \& random \texttt{nengo.spa} = shallow; backward visual pass = imagery \\
+Working memory & $A = (A'-I)/\tau$, $B = B'/\tau$ & $A'=1$: hold; $A'<1$ ($A<0$): \textbf{recency} (PFC); $A'>1$ ($A>0$): \textbf{primacy} (Hippocampus) \\
+Serial recall (OSE) & $M = \sum \Obj{ITEM}_i\CC\Obj{POS}^i$ & Unbind $\inv{\Obj{POS}_k}$, \textbf{clean up first}, then subtract; recency+primacy = U-curve \\
+Basal ganglia & Cortex $\to$ D1/D2/STN $\to$ GPe $\to$ GPi $\to$ Thal & Selected = \textbf{low} GPi $\to$ disinhibits \textbf{high} Thalamus; avoids hysteresis \& scale issues \\
+Clinical & Parkinson's / Huntington's & SNc dies (can't start) / Striatum dies (disinhibition) \\
+\bottomrule
+\end{tabular}
+}
+\end{center}
+
+\end{document}

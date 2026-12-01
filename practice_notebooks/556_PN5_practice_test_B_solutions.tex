@@ -1,0 +1,309 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.8in,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{
+  compat=1.18,
+  every axis/.append style={grid=major, grid style={gray!25}, tick label style={font=\footnotesize},
+    label style={font=\small}, title style={font=\small}, legend style={font=\scriptsize}},
+}
+\definecolor{cA}{HTML}{1F77B4}
+\definecolor{cB}{HTML}{FF7F0E}
+\definecolor{cC}{HTML}{2CA02C}
+\definecolor{cD}{HTML}{D62728}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{SYDE 556/750 \qquad Practice Test 5B}
+\rhead{Solutions \& marking guide}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+
+\newcommand{\CC}{\circledast}
+\newcommand{\inv}[1]{\widetilde{#1}}
+\newcommand{\ans}[1]{\par\vspace{4pt}{\bfseries #1}\quad}
+
+\newtcolorbox{marking}{colback=blue!3,colframe=blue!40!black,boxrule=0.4pt,left=4pt,right=4pt,top=2pt,bottom=2pt,arc=1pt,fonttitle=\bfseries\small,title=Marking}
+\newtcolorbox{trap}{colback=red!4,colframe=red!50!black,boxrule=0.4pt,left=4pt,right=4pt,top=2pt,bottom=2pt,arc=1pt,fonttitle=\bfseries\small,title=Where marks are usually lost}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Practice Test 5B: Symbols and the SPA --- Solutions}\\[2pt]
+Total: 20 marks plus 2 bonus. All arithmetic, exact ODE curves, and Nengo basal ganglia traces were verified by \texttt{pn5\_data/make\_data\_testB.py}.
+\end{center}
+
+%=====================================================================
+\section*{Question 1 \hfill (4)}
+
+\ans{(a) [2]}
+Using $z_i = \sum_{j=0}^{3} x_j\, y_{(i-j)\bmod 4}$ with $x = (1, 1, 0, 0)$ and $y = (1, 0, 1, 0)$:
+\[
+\begin{aligned}
+z_0 &= x_0 y_0 + x_1 y_3 + x_2 y_2 + x_3 y_1 = 1(1) + 1(0) + 0 + 0 = 1,\\
+z_1 &= x_0 y_1 + x_1 y_0 + x_2 y_3 + x_3 y_2 = 1(0) + 1(1) + 0 + 0 = 1,\\
+z_2 &= x_0 y_2 + x_1 y_1 + x_2 y_0 + x_3 y_3 = 1(1) + 1(0) + 0 + 0 = 1,\\
+z_3 &= x_0 y_3 + x_1 y_2 + x_2 y_1 + x_3 y_0 = 1(0) + 1(1) + 0 + 0 = 1,
+\end{aligned}
+\]
+so $x \CC y = (1, 1, 1, 1)$.
+
+The involution keeps $x_0$ and reverses $(x_1, x_2, x_3)$: $\inv{x} = (1, 0, 0, 1)$.
+
+Then $(x \CC y) \CC \inv{x} = (1, 1, 1, 1) \CC (1, 0, 0, 1) = (2, 2, 2, 2)$ (every entry sums $1\cdot 1 + 1\cdot 1 = 2$), which does \emph{not} recover $y = (1, 0, 1, 0)$.
+
+\textbf{Unitary check:} $\|y\| = \sqrt{1^2 + 0 + 1^2 + 0} = \sqrt{2}$, while $\|x \CC y\| = \sqrt{1+1+1+1} = 2 \ne \sqrt{2}$. Because binding with $x$ does not preserve $\|y\|$, $x$ is \textbf{not unitary}.
+
+\textbf{Normalized $\hat x = \tfrac{1}{\sqrt{2}}(1, 1, 0, 0)$ is STILL not unitary:} testing with $w = (1, -1, 1, -1)$ (norm $2$) gives
+\[
+\hat x \CC w = \frac{1}{\sqrt{2}}(0, 0, 0, 0) = (0, 0, 0, 0),
+\]
+whose norm is $0 \ne 2 = \|w\|$. Equivalently, $\mathcal{DFT}(\hat x) = (\sqrt{2},\, (1-i)/\sqrt{2},\, 0,\, (1+i)/\sqrt{2})$, whose magnitudes $(\sqrt{2}, 1, 0, 1)$ are not all equal to $1$.
+\begin{marking}
+0.5: $x\CC y = (1,1,1,1)$. \ 0.5: $\inv{x} = (1,0,0,1)$ and $(x\CC y)\CC\inv{x} = (2,2,2,2)$. \ 0.5: $\|x\CC y\| = 2 \ne \sqrt{2} = \|y\| \implies x$ not unitary. \ 0.5: $\hat x$ is still not unitary, with valid proof ($\hat x \CC w = 0$ or $|\mathcal{DFT}(\hat x)| \ne \mathbf{1}$).
+\end{marking}
+\begin{trap}
+Claiming $\hat x = x/\|x\|$ becomes unitary once divided by its norm. Unit length ($\|x\| = 1$) is necessary for unitarity (since $\|e_0 \CC x\| = \|x\|$), but far from sufficient: \emph{every} Fourier magnitude must equal $1$.
+\end{trap}
+
+\ans{(b) [2]}
+At $d = 256$, the naive sum requires $d^2 = 256^2 = 65{,}536$ real scalar multiplications, which at $\sim 100$ neurons per product costs $\sim 6.55 \times 10^6$ neurons.
+
+In the Fourier domain:
+\[
+x \CC y = \mathcal{DFT}^{-1}\!\bigl(\mathcal{DFT}(x) \odot \mathcal{DFT}(y)\bigr) = T^{-1}\!\bigl((Tx) \odot (Ty)\bigr).
+\]
+This reduces the multiplications to $d = 256$ complex element-wise products ($O(d)$ instead of $O(d^2)$). Because $T$ and $T^{-1}$ are fixed linear transformations, they are absorbed into the connection decoders/weights and cost \textbf{no extra neurons}.
+
+Binding two represented states $(x, y) \mapsto x \CC y$ is \textbf{bilinear} (not jointly linear: $(2x)\CC(2y) = 4(x\CC y) \ne 2(x\CC y)$), so multiplying the Fourier components of $x$ and $y$ requires an intermediate nonlinear population that represents both operands together. By contrast, unbinding with a \emph{fixed constant} cue $c$, $x \mapsto x \CC \inv{c}$, is a fixed linear map (multiplication by a constant circulant matrix), so it can be folded directly into a single connection transform with no extra population.
+\begin{marking}
+0.5: $256^2 = 65{,}536$ products ($\sim 6.5 \times 10^6$ neurons). \ 0.5: Fourier formula and $d$ complex products; $T, T^{-1}$ are linear so absorbed into decoders (0 extra neurons). \ 0.5: $x\CC y$ is bilinear / multiplies two represented variables so needs a joint nonlinear population. \ 0.5: $x\CC\inv{c}$ for fixed $c$ is a fixed linear transform (circulant matrix).
+\end{marking}
+
+%=====================================================================
+\section*{Question 2 \hfill (4)}
+
+\ans{(a) [2]}
+Because $\epsilon_i \stackrel{\text{i.i.d.}}{\sim} \mathcal{N}(0, \sigma^2)$ is independent of the unit vector $v$:
+\begin{enumerate}
+\item $\mathbb{E}[\langle v + \epsilon, v\rangle] = \|v\|^2 + \mathbb{E}[\langle\epsilon, v\rangle] = 1 + 0 = 1$.
+\item $\mathbb{E}[\|v + \epsilon\|^2] = \|v\|^2 + 2\mathbb{E}[\langle v, \epsilon\rangle] + \mathbb{E}[\|\epsilon\|^2] = 1 + 0 + d\sigma^2$.
+\item Dividing gives $\langle \hat v_{\mathrm{noisy}}, v\rangle = \dfrac{\langle v + \epsilon, v\rangle}{\|v + \epsilon\|} \approx \dfrac{1}{\sqrt{1 + d\sigma^2}}$.
+\end{enumerate}
+
+\textbf{At $d = 100$, $\sigma = 0.2$:} $d\sigma^2 = 100(0.04) = 4$, so
+\[
+\langle \hat v_{\mathrm{noisy}}, v\rangle \approx \frac{1}{\sqrt{5}} \approx 0.447, \qquad \mathrm{SD}_{\text{distractor}} = \frac{1}{\sqrt{100}} = 0.1, \qquad \text{ratio} = \frac{1/\sqrt{5}}{1/10} = 2\sqrt{5} \approx 4.47.
+\]
+\textbf{At $d = 400$, $\sigma = 0.2$:} $d\sigma^2 = 400(0.04) = 16$, so
+\[
+\langle \hat v_{\mathrm{noisy}}, v\rangle \approx \frac{1}{\sqrt{17}} \approx 0.243, \qquad \mathrm{SD}_{\text{distractor}} = \frac{1}{\sqrt{400}} = 0.05, \qquad \text{ratio} = \frac{1/\sqrt{17}}{1/20} = \frac{20}{\sqrt{17}} \approx 4.85.
+\]
+\textbf{Does quadrupling $d$ dramatically improve the ratio? No.} The signal-to-distractor ratio is
+\[
+\frac{1/\sqrt{1 + d\sigma^2}}{1/\sqrt{d}} = \frac{1}{\sqrt{\sigma^2 + 1/d}} \;\longrightarrow\; \frac{1}{\sigma} = 5.
+\]
+It only increases modestly from $4.47$ to $4.85$ and is bounded above by $1/\sigma = 5$, because per-component noise adds energy $d\sigma^2$ that scales with $d$ just as fast as the distractor variance $1/d$ shrinks.
+\begin{marking}
+0.5: clean 2--3 line derivation of $1/\sqrt{1+d\sigma^2}$. \ 0.5: $d=100$ gives $1/\sqrt{5}$ and SD $0.1$. \ 0.5: $d=400$ gives $1/\sqrt{17}$ and SD $0.05$. \ 0.5: no dramatic improvement; ratio approaches $1/\sigma = 5$ because noise energy $d\sigma^2$ grows with $d$.
+\end{marking}
+
+\ans{(b) [2]}
+Unbinding with $\inv{R_1}$ gives $S \CC \inv{R_1} = F_1 + \sum_{k=2}^{M} R_k \CC F_k \CC \inv{R_1}$.
+\begin{itemize}
+\item Approximate signal dot product with $F_1$: $\approx 1$ (since $\|F_1\|^2 = 1$).
+\item Each of the $M - 1$ cross-terms behaves like a random unit vector with dot-product variance $1/d$, so the sum of $M - 1$ independent terms has distractor standard deviation
+\[
+\mathrm{SD}_{\text{noise}} \approx \sqrt{\frac{M - 1}{d}}.
+\]
+\end{itemize}
+At $M = 5$ and $d = 64$, $\mathrm{SD}_{\text{noise}} = \sqrt{\frac{5 - 1}{64}} = \sqrt{\frac{4}{64}} = \frac{2}{8} = 0.25$.
+
+To keep the same standard deviation at $M = 17$:
+\[
+\frac{M - 1}{d} = \frac{17 - 1}{d} = \frac{16}{d} = \frac{4}{64} = \frac{1}{16} \quad\Longrightarrow\quad d = 256.
+\]
+\begin{marking}
+0.5: signal $\approx 1$. \ 0.5: distractor SD $\approx \sqrt{(M-1)/d}$. \ 0.5: $M=5, d=64 \implies \mathrm{SD} = 0.25$ (or ratio $(17-1)/(5-1) = 4$). \ 0.5: $d = 256$.
+\end{marking}
+\begin{trap}
+Scaling by $17/5$ instead of $(17-1)/(5-1) = 16/4 = 4$. Only the \emph{other} $M - 1$ bindings contribute distractor noise; the queried binding is the signal!
+\end{trap}
+
+%=====================================================================
+\section*{Question 3 \hfill (4)}
+
+\ans{(a) [2]}
+Bind the two instances of \texttt{STAR} to distinct object roles (\texttt{OBJ1}, \texttt{OBJ2}):
+\[
+S = \mathrm{OBJ1}\CC(\mathrm{TYPE}\CC\mathrm{STAR} + \mathrm{SIZE}\CC\mathrm{LITTLE}) + \mathrm{OBJ2}\CC(\mathrm{TYPE}\CC\mathrm{STAR} + \mathrm{SIZE}\CC\mathrm{BIG}) + \mathrm{REL}\CC\mathrm{BESIDE}.
+\]
+(Equivalent role names such as \texttt{LEFT}/\texttt{RIGHT} or \texttt{ARG1}/\texttt{ARG2} are fully acceptable as long as the two stars are bound to separate roles.)
+
+First unbind with $\inv{\mathrm{OBJ2}}$:
+\[
+\begin{aligned}
+S_1 = S \CC \inv{\mathrm{OBJ2}} &= \mathrm{TYPE}\CC\mathrm{STAR} + \mathrm{SIZE}\CC\mathrm{BIG} \\
+&\quad + \underbrace{\mathrm{OBJ1}\CC(\mathrm{TYPE}\CC\mathrm{STAR} + \mathrm{SIZE}\CC\mathrm{LITTLE})\CC\inv{\mathrm{OBJ2}} + \mathrm{REL}\CC\mathrm{BESIDE}\CC\inv{\mathrm{OBJ2}}}_{\text{noise}_1}.
+\end{aligned}
+\]
+Second, unbind with $\inv{\mathrm{SIZE}}$:
+\[
+S_1 \CC \inv{\mathrm{SIZE}} = \underbrace{\mathrm{BIG}}_{\text{signal}} + \underbrace{\mathrm{TYPE}\CC\mathrm{STAR}\CC\inv{\mathrm{SIZE}} + \text{noise}_1 \CC \inv{\mathrm{SIZE}}}_{\text{noise}}.
+\]
+Cleanup compares this vector against the vocabulary and returns \texttt{BIG}.
+\begin{marking}
+0.5: valid encoding separating the two stars via distinct object roles + relation. \ 0.5: correct two-step unbinding order ($\inv{\mathrm{OBJ2}}$ and $\inv{\mathrm{SIZE}}$; order can be swapped by commutativity). \ 0.5: explicit signal (\texttt{BIG}) and noise (cross-terms) separated. \ 0.5: cleanup returns \texttt{BIG}.
+\end{marking}
+
+\ans{(b) [2]}
+Because $\inv{C_1} = \inv{\mathrm{ONE}\CC\mathrm{SQUARE}} = \inv{\mathrm{ONE}}\CC\inv{\mathrm{SQUARE}}$ (for unitary vectors):
+\[
+\begin{aligned}
+T = C_2 \CC \inv{C_1}
+&= (\mathrm{ONE}\CC\mathrm{SQUARE} + \mathrm{ONE}\CC\mathrm{TRIANGLE}) \CC (\inv{\mathrm{ONE}}\CC\inv{\mathrm{SQUARE}}) \\
+&= (\mathrm{ONE}\CC\inv{\mathrm{ONE}})\CC(\mathrm{SQUARE}\CC\inv{\mathrm{SQUARE}}) + (\mathrm{ONE}\CC\inv{\mathrm{ONE}})\CC\mathrm{TRIANGLE}\CC\inv{\mathrm{SQUARE}} \\
+&= e_0 + \mathrm{TRIANGLE}\CC\inv{\mathrm{SQUARE}}.
+\end{aligned}
+\]
+Applying $T$ to $C_3 = \mathrm{TWO}\CC\mathrm{SQUARE}$:
+\[
+\begin{aligned}
+C_4 = C_3 \CC T
+&= (\mathrm{TWO}\CC\mathrm{SQUARE}) \CC (e_0 + \mathrm{TRIANGLE}\CC\inv{\mathrm{SQUARE}}) \\
+&= \mathrm{TWO}\CC\mathrm{SQUARE} + \mathrm{TWO}\CC\mathrm{TRIANGLE}\CC(\mathrm{SQUARE}\CC\inv{\mathrm{SQUARE}}) \\
+&= \mathrm{TWO}\CC\mathrm{SQUARE} + \mathrm{TWO}\CC\mathrm{TRIANGLE}.
+\end{aligned}
+\]
+\textbf{Rule in words:} Keep whatever is already in the cell ($e_0$), and add a triangle of the same count/number as the existing square ($\mathrm{TRIANGLE}\CC\inv{\mathrm{SQUARE}}$).
+\begin{marking}
+0.75: $T = e_0 + \mathrm{TRIANGLE}\CC\inv{\mathrm{SQUARE}}$ (showing cancellation). \ 0.75: $C_4 = \mathrm{TWO}\CC\mathrm{SQUARE} + \mathrm{TWO}\CC\mathrm{TRIANGLE}$. \ 0.5: clear statement of the rule in words.
+\end{marking}
+
+%=====================================================================
+\section*{Question 4 \hfill (4)}
+
+\ans{(a) [2]}
+$A = (A' - 1)/\tau = (1.0 - 1)/0.1 = 0\,\mathrm{s}^{-1}$, and $B = B'/\tau = 0.2/0.1 = 2\,\mathrm{s}^{-1}$.
+So $\dot x = 2u$. Integrating each unit pointer for $0.4\,\mathrm{s}$ gives coefficient $2 \times 0.4 = 0.8$:
+\[
+x(0.4) = 0.8\,\mathrm{CAT}, \qquad x(0.8) = 0.8\,\mathrm{CAT} + 0.8\,\mathrm{DOG}, \qquad x(2.0) = 0.8\,\mathrm{CAT} + 0.8\,\mathrm{DOG}.
+\]
+\texttt{CAT} ramps linearly from $0$ to $0.8$ on $[0, 0.4]$ then holds at $0.8$; \texttt{DOG} stays at $0$ on $[0, 0.4]$, ramps linearly from $0$ to $0.8$ on $[0.4, 0.8]$, then holds at $0.8$; \texttt{BEAR} stays at $0$ throughout.
+
+\textbf{Two ways a spiking Nengo run over $20\,\mathrm{s}$ differs:}
+(1)~The held similarities gradually \textbf{drift} away from $0.8$ due to static decoder distortion and spike-noise random walk (and may decay or grow slightly if the effective feedback deviates from $1$, or clip if the norm exceeds the ensemble radius).
+(2)~The traces exhibit \textbf{spiking jitter/fluctuations} around the mean (and at small $D = 32$, small non-zero cross-talk such as \texttt{BEAR} sitting slightly away from $0$ because random vectors are only approximately orthogonal).
+
+\begin{center}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.5cm}, width=0.46\textwidth, height=4.8cm]
+\nextgroupplot[xmin=0, xmax=2, ymin=-0.05, ymax=1.0, xlabel={$t$ (s)}, ylabel={similarity},
+  title={(a) Ideal integrator ($A'=1.0$)}, legend pos=south east, legend cell align=left]
+  \addplot[cA, very thick] table[x=t, y=cat_a10] {pn5_data/testB_memory_ode.dat};
+  \addplot[cD, very thick, dashed] table[x=t, y=dog_a10] {pn5_data/testB_memory_ode.dat};
+  \addplot[cC, thick, dotted, domain=0:2, samples=2] {0};
+  \legend{CAT, DOG, BEAR}
+\nextgroupplot[xmin=0, xmax=1.0, ymin=-0.05, ymax=2.0, xlabel={$t$ (s)}, ylabel={similarity},
+  title={(b) Recency ($A'=0.6$) vs.\ Primacy ($A'=1.1$)}, legend pos=north west, legend cell align=left]
+  \addplot[cA, very thick] table[x=t, y=cat_a06] {pn5_data/testB_memory_ode.dat};
+  \addplot[cA, thick, dashed] table[x=t, y=dog_a06] {pn5_data/testB_memory_ode.dat};
+  \addplot[cD, very thick] table[x=t, y=cat_a11] {pn5_data/testB_memory_ode.dat};
+  \addplot[cD, thick, dashed] table[x=t, y=dog_a11] {pn5_data/testB_memory_ode.dat};
+  \legend{{CAT $A'=0.6$},{DOG $A'=0.6$},{CAT $A'=1.1$},{DOG $A'=1.1$}}
+\end{groupplot}
+\end{tikzpicture}
+\end{center}
+\begin{marking}
+0.5: $A = 0$ and $B = 2$ (not $0.2$). \ 0.5: $x(0.4) = 0.8\,\mathrm{CAT}$, $x(0.8) = x(2.0) = 0.8\,\mathrm{CAT} + 0.8\,\mathrm{DOG}$. \ 0.5: accurate sketch (ramps to $0.8$, DOG starts at $0.4$, holds after $0.8$, BEAR $= 0$). \ 0.5: two valid spiking differences over 20 s (drift from distortion/noise, spike jitter, saturation, or finite-$D$ cross-talk).
+\end{marking}
+
+\ans{(b) [2]}
+$A_1 = (0.6 - 1)/0.1 = -4\,\mathrm{s}^{-1}$, and $A_2 = (1.1 - 1)/0.1 = +1\,\mathrm{s}^{-1}$.
+\begin{itemize}
+\item \textbf{Memory~1 ($A'_1 = 0.6$, $A_1 = -4 < 0$):} \texttt{DOG} is larger at $t = 0.8\,\mathrm{s}$. Exact values: $\mathrm{DOG}(0.8) = \frac{2}{4}(1 - e^{-1.6}) \approx 0.399$, while $\mathrm{CAT}(0.8) = \mathrm{DOG}(0.8)\,e^{-1.6} \approx 0.081$ because \texttt{CAT} decayed exponentially during $[0.4, 0.8]$. This models \textbf{recency}, assigned by the lecture to \textbf{prefrontal cortex (PFC)}.
+\item \textbf{Memory~2 ($A'_2 = 1.1$, $A_2 = +1 > 0$):} \texttt{CAT} is larger at $t = 0.8\,\mathrm{s}$. Exact values: $\mathrm{DOG}(0.8) = 2(e^{0.4} - 1) \approx 0.984$, while $\mathrm{CAT}(0.8) = \mathrm{DOG}(0.8)\,e^{0.4} = 2(e^{0.8} - e^{0.4}) \approx 1.467$ because \texttt{CAT} continued growing exponentially during $[0.4, 0.8]$. This models \textbf{primacy}, assigned by the lecture to the \textbf{hippocampus}.
+\end{itemize}
+\textbf{Why OSE cleans up before subtracting:} Subtracting already-recalled items prevents them from winning subsequent cleanups and reduces interference; cleaning up \emph{first} ensures you subtract the true vocabulary item rather than the raw noisy unbinding (whose cross-terms would corrupt the remaining items in memory).
+\begin{marking}
+0.5: $A_1 = -4\,\mathrm{s}^{-1}$ and $A_2 = +1\,\mathrm{s}^{-1}$. \ 0.5: \texttt{DOG} larger in Memory~1, \texttt{CAT} larger in Memory~2 (with decay/growth reasons). \ 0.5: Memory~1 $=$ recency (PFC); Memory~2 $=$ primacy (hippocampus). \ 0.5: cleanup before subtraction avoids subtracting unbinding noise / stops repeats.
+\end{marking}
+
+%=====================================================================
+\section*{Question 5 \hfill (4)}
+
+\ans{(a) [2]}
+\begin{itemize}
+\item \textbf{LISA (neural synchrony):} Exponential explosion of neurons needed to represent combinations: with $10^4$ symbols, there are $\sim 10^8$ second-order combinations and $\sim 10^{16}$ propositions, exceeding the number of neurons in the human brain by $10^3$--$10^4\times$.
+\item \textbf{Smolensky's tensor product:} Dimensionality explodes exponentially with binding depth---binding two $d$-dimensional vectors requires $d^2$ dimensions, and $n$ bindings require $d^n$ dimensions.
+\item \textbf{Symbol grounding in SPA vs.\ random VSA and \texttt{word2vec}:} Both random VSA vectors and \texttt{word2vec} have only \emph{shallow} semantics (arbitrary labels or purely text-relational co-occurrence statistics) with no link to sensory or motor experience. In the SPA, semantic pointers carry \emph{deep} semantics because they are generated by partly reversible hierarchical compression of sensory stimuli (and can be decompressed back into mental imagery or motor plans), grounding the symbol in the physical world.
+\end{itemize}
+\begin{marking}
+0.5: LISA quantitative failure ($10^4 \to 10^8 \to 10^{16}$ propositions, exceeding brain neurons). \ 0.5: tensor product quantitative failure ($d^n$ dimensions for $n$ bindings). \ 1: clear shallow (random/word2vec) vs.\ deep (reversible sensory/motor compression) grounding explanation.
+\end{marking}
+
+\ans{(b) [2]}
+\textbf{Two failure modes of lateral inhibition ($e = 0.5$, $i = -1$):}
+(1)~\textbf{Hysteresis (latching):} large self-excitation ($e = 0.5$ vs.\ $0.1$) locks onto the previous winner so the network fails to switch when another utility becomes larger.
+(2)~\textbf{Scale/spacing sensitivity:} hard to tune across different utility ranges (e.g., $[0.9, 0.9, 0.95, 0.9]$ vs.\ $[0.2, 0.2, 0.25, 0.2]$) and large numbers of actions.
+
+\textbf{Direct pathway and Thalamus trace:} On $[0, 0.5)\,\mathrm{s}$, action~3 has the highest utility ($0.85$), driving Striatum D1 hardest on channel~3. D1 inhibits GPi 1-to-1, pushing GPi channel~3 \textbf{low} ($\approx 0$) while channels $1, 2, 4$ remain \textbf{high}. Because GPi tonically inhibits the Thalamus, the low GPi channel~3 \textbf{disinhibits} Thalamus channel~3, making Thalamus output \textbf{high} ($\approx 1$) on channel~3 and low ($\approx 0$) on the others. At $t = 0.5\,\mathrm{s}$, action~1 ($0.75$) becomes the winner: GPi channel~1 drops low (channel~3 goes high), and Thalamus switches cleanly to high on channel~1 only.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.7cm}, width=0.45\textwidth, height=3.9cm,
+  xlabel={$t$ (s)}, xmin=0, xmax=1.0]
+\nextgroupplot[ymin=-0.1, ymax=1.9, ylabel={GPi rate ($-\texttt{bg.output}$)},
+  title={GPi: \textbf{low} = selected (ch.\ 3 $\to$ ch.\ 1)},
+  legend style={at={(1.16,1.32)}, anchor=south, legend columns=4}]
+  \addplot[cA, very thick] table[x=t, y expr=-\thisrow{gpi0}] {pn5_data/testB_bg.dat};
+  \addplot[cB, thick] table[x=t, y expr=-\thisrow{gpi1}] {pn5_data/testB_bg.dat};
+  \addplot[cC, very thick] table[x=t, y expr=-\thisrow{gpi2}] {pn5_data/testB_bg.dat};
+  \addplot[cD, thick] table[x=t, y expr=-\thisrow{gpi3}] {pn5_data/testB_bg.dat};
+  \legend{ch 1, ch 2, ch 3, ch 4}
+\nextgroupplot[ymin=-0.05, ymax=1.15, ylabel={Thalamus output},
+  title={Thalamus: \textbf{high} = released (ch.\ 3 $\to$ ch.\ 1)}]
+  \addplot[cA, very thick] table[x=t, y=th0] {pn5_data/testB_bg.dat};
+  \addplot[cB, thick] table[x=t, y=th1] {pn5_data/testB_bg.dat};
+  \addplot[cC, very thick] table[x=t, y=th2] {pn5_data/testB_bg.dat};
+  \addplot[cD, thick] table[x=t, y=th3] {pn5_data/testB_bg.dat};
+\end{groupplot}
+\end{tikzpicture}
+\end{center}
+{\footnotesize\emph{Note:} Plotted from Nengo's \texttt{BasalGanglia} + \texttt{Thalamus} simulation (\texttt{testB\_bg.dat}). Positive GPi firing rate $-\texttt{bg.output}$ is shown to match the lecture's high/low convention.}
+\begin{marking}
+0.5: both failure modes (hysteresis/latching AND scale/spacing tuning difficulty). \ 0.5: D1 inhibits GPi (lowest on winner) $\to$ disinhibits Thalamus (high on winner). \ 0.5: GPi sketch (ch.\ 3 low on $[0, 0.5)$, ch.\ 1 low on $[0.5, 1]$, others high). \ 0.5: Thalamus sketch (ch.\ 3 high on $[0, 0.5)$, ch.\ 1 high on $[0.5, 1]$, others low).
+\end{marking}
+
+%=====================================================================
+\section*{Bonus \hfill (2)}
+
+\ans{(a) [1]}
+If $\mathrm{ONE}$ is not unitary, some Fourier components satisfy $|\mathcal{DFT}(\mathrm{ONE})_j| \ne 1$. Raising them element-wise to the $k$-th power causes components with magnitude $> 1$ to grow exponentially and those with magnitude $< 1$ to vanish exponentially as $k$ increases---destroying vector norms and breaking the involution as an inverse. With $|\mathcal{DFT}(\mathrm{ONE})_j| = 1$, every power preserves norm and has exact inverse. \textbf{Generalization:} replacing integer $k$ with any real scalar $k \in \mathbb{R}$ encodes continuous scalars (fractional binding), which is the foundation of Spatial Semantic Pointers.
+\begin{marking}
+0.5: non-unitary Fourier magnitudes grow/decay exponentially with $k$ (and break exact inverse). \ 0.5: generalizes to continuous real $k \in \mathbb{R}$.
+\end{marking}
+
+\ans{(b) [1]}
+Since \texttt{conv} $= \mathrm{BLUE}\CC\mathrm{SQUARE}$:
+\begin{itemize}
+\item \texttt{cue = ZERO}: \texttt{out} $\approx \mathrm{ZERO}$ (near-zero similarity to all vocabulary symbols).
+\item \texttt{cue = SQUARE}: \texttt{out} $= (\mathrm{BLUE}\CC\mathrm{SQUARE})\CC\inv{\mathrm{SQUARE}} \approx \mathrm{BLUE}$.
+\item \texttt{cue = BLUE}: \texttt{out} $= (\mathrm{BLUE}\CC\mathrm{SQUARE})\CC\inv{\mathrm{BLUE}} \approx \mathrm{SQUARE}$.
+\end{itemize}
+\textbf{Why \texttt{spa.Cortical} is not action selection:} \texttt{spa.Cortical} wires permanent, always-active connections that run continuously in parallel. Action selection uses utilities and the basal ganglia--thalamus loop to conditionally gate/choose \emph{which} route is active at a given time.
+\begin{marking}
+0.5: \texttt{ZERO}, then \texttt{BLUE}, then \texttt{SQUARE}. \ 0.5: \texttt{spa.Cortical} connections run continuously (fixed routes), with no utility-based competition/gating.
+\end{marking}
+
+\end{document}

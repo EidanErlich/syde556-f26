@@ -1,0 +1,114 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.9in,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{xcolor}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{SYDE 556/750 \quad Practice Test 5B: Symbols and the Semantic Pointer Architecture}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+\newcommand{\CC}{\circledast}
+\newcommand{\inv}[1]{\widetilde{#1}}
+\newcommand{\question}[2]{\par\vspace{10pt}\textbf{Question #1.}\hfill\textbf{[#2 marks]}\par}
+\newcommand{\answerbox}[1]{\par\noindent\framebox[\linewidth]{\rule{0pt}{#1}}\par}
+
+\setlist[itemize]{itemsep=1pt}
+
+\begin{document}
+
+\begin{center}
+\IfFileExists{../lectures/assets/uwlogo.pdf}{\includegraphics[height=1.1cm]{../lectures/assets/uwlogo.pdf}\\[10pt]}{}
+SYDE 556/750 -- Simulating Neurobiological Systems\\[2pt]
+{\Large\bfseries Practice Test 5B: Symbols and the Semantic Pointer Architecture}
+\end{center}
+
+\vspace{6pt}
+Student ID: \rule{4.5cm}{0.4pt} \hfill Time: 30 minutes \hfill Total: 20 marks (plus 2 bonus)
+
+\begin{itemize}
+\item \textbf{Closed book.} No notes, textbook, calculator, phone, or other devices.
+\item The marks for each question are shown in brackets on the right.
+\item Write your answers in the space provided. Show your work --- partial credit is given for correct reasoning.
+\item Circular convolution is $z_i = \sum_{j=0}^{d-1} x_j\, y_{(i-j)\bmod d}$. The involution $\inv{x}$ keeps $x_0$ and reverses the remaining components; it is the exact inverse when $x$ is unitary.
+\item A \texttt{spa.State} feedback value is the transform $A'$. On synapse $\tau$, $A = (A' - I)/\tau$ and an input transform $B'$ on that same synapse gives $B = B'/\tau$.
+\item Cleanup returns the vocabulary item with the largest dot product. Leave roots and $e$ symbolic where appropriate.
+\end{itemize}
+\hrule
+
+%---------------------------------------------------------------------
+\question{1}{4}
+(a) Let $x = (1, 1, 0, 0)$ and $y = (1, 0, 1, 0)$ in $\mathbb{R}^4$. Compute $x \CC y$, $\inv{x}$, and $(x \CC y) \CC \inv{x}$ directly from the definition. Using $\|y\|$ and $\|x \CC y\|$, show that $x$ is not unitary. If we normalize $x$ to unit length $\hat x = x/\|x\|$, is $\hat x$ unitary? Justify your answer (hint: test $\hat x \CC w$ for $w = (1, -1, 1, -1)$ or use the Fourier condition).
+\vspace{4.2cm}
+
+(b) In the NEF at dimension $d = 256$, how many real scalar multiplications does the naive sum for $x \CC y$ require (and roughly how many neurons at $100$ neurons per product)? Write the Fourier-domain form of $x \CC y$ and explain why $T$ and $T^{-1}$ cost no extra neurons. Finally, explain why binding two represented states $x \CC y$ still needs an intermediate nonlinear population, whereas unbinding a state with a \emph{fixed} constant cue $c$ ($x \mapsto x \CC \inv{c}$) does not.
+\vspace{3.8cm}
+
+\newpage
+%---------------------------------------------------------------------
+\question{2}{4}
+(a) A random unit vector $v \in \mathbb{R}^d$ is corrupted by independent zero-mean Gaussian noise $\epsilon$ of standard deviation $\sigma$ per component and renormalized to $\hat v_{\mathrm{noisy}} = (v + \epsilon)/\|v + \epsilon\|$. Derive the approximation $\langle \hat v_{\mathrm{noisy}}, v\rangle \approx 1/\sqrt{1 + d\sigma^2}$ in two or three lines. Evaluate this similarity and the distractor standard deviation $1/\sqrt{d}$ at $d = 100$ with $\sigma = 0.2$, and again at $d = 400$ with $\sigma = 0.2$. Does quadrupling $d$ dramatically improve the signal-to-distractor ratio? Explain briefly.
+\vspace{4.8cm}
+
+(b) A role--filler bundle holds $M$ pairs, $S = \sum_{k=1}^{M} R_k \CC F_k$, with unitary roles and independent random unit fillers in $\mathbb{R}^d$. When you unbind with $\inv{R_1}$, what is the approximate signal dot product with $F_1$, and what is the approximate standard deviation of the distractor dot product contributed by the remaining $M - 1$ terms? Suppose $M = 5$ works reliably at $d = 64$. What dimension $d$ is needed to keep the same distractor standard deviation when storing $M = 17$ role--filler pairs?
+\vspace{4.2cm}
+
+\newpage
+%---------------------------------------------------------------------
+\question{3}{4}
+(a) Write a VSA vector $S$ for ``the little star is beside the big star'' that solves Jackendoff's \emph{Problem of Two} (so the two stars remain separately recoverable). Assuming unitary roles, expand the two successive unbindings that extract the size of the second object, clearly naming the signal term and the noise terms, and state what cleanup returns.
+\vspace{4.6cm}
+
+(b) In a simplified Raven's Progressive Matrix, Row~1 has
+\[
+C_1 = \mathrm{ONE} \CC \mathrm{SQUARE}, \qquad
+C_2 = \mathrm{ONE} \CC \mathrm{SQUARE} + \mathrm{ONE} \CC \mathrm{TRIANGLE},
+\]
+and Row~2 begins with $C_3 = \mathrm{TWO} \CC \mathrm{SQUARE}$. Assuming unitary vectors, commutativity, exact unbinding, and dropping residual noise: compute the transform $T = C_2 \CC \inv{C_1}$, apply it to find $C_4 = C_3 \CC T$, and state in one sentence what rule $T$ extracted from Row~1.
+\vspace{4.2cm}
+
+\newpage
+%---------------------------------------------------------------------
+\question{4}{4}
+A \texttt{spa.State} working memory uses $\tau = 0.1\,\mathrm{s}$ on both its input and recurrent connections, with input transform $B' = 0.2$. The input presents \texttt{CAT} on $[0, 0.4)\,\mathrm{s}$, \texttt{DOG} on $[0.4, 0.8)\,\mathrm{s}$, and zero on $[0.8, 2.0]\,\mathrm{s}$. Assume \texttt{CAT}, \texttt{DOG}, and \texttt{BEAR} are orthonormal unit vectors.
+
+(a) With feedback $A' = 1.0$, give $A$, $B$, and the ideal state $x(t)$ at $t = 0.4\,\mathrm{s}$, $0.8\,\mathrm{s}$, and $2.0\,\mathrm{s}$. In the box, sketch the similarities of $x(t)$ to \texttt{CAT}, \texttt{DOG}, and \texttt{BEAR} over $0 \le t \le 2.0\,\mathrm{s}$. State two ways a \emph{spiking} Nengo implementation run for $20\,\mathrm{s}$ would differ from this ideal sketch.
+\vspace{1.6cm}
+\answerbox{3.8cm}
+
+(b) Now two parallel memories receive the same input: Memory~1 has $A'_1 = 0.6$ and Memory~2 has $A'_2 = 1.1$. Find $A_1$ and $A_2$. At $t = 0.8\,\mathrm{s}$, which item (\texttt{CAT} or \texttt{DOG}) has the larger similarity in Memory~1, and which in Memory~2? State which models \emph{recency} and which models \emph{primacy}, name the brain region the lecture assigns to each, and explain in one sentence why the OSE serial-recall model cleans up an item \emph{before} subtracting it from memory.
+\vspace{3.4cm}
+
+\newpage
+%---------------------------------------------------------------------
+\question{5}{4}
+(a) Give one \emph{quantitative} scaling failure of LISA (neural synchrony) and one \emph{quantitative} scaling failure of Smolensky's tensor product as binding mechanisms. Then, in two sentences, explain how the Semantic Pointer Architecture addresses the symbol-grounding problem differently from both random VSA vectors and \texttt{word2vec}.
+\vspace{4.0cm}
+
+(b) State two distinct failure modes of a hand-built lateral-inhibition network ($e = 0.5$, $i = -1$) for action selection. Then, for the simplified basal ganglia--thalamus circuit with 4 actions whose utilities are $[0.4, 0.5, 0.85, 0.3]$ on $[0, 0.5)\,\mathrm{s}$ and switch to $[0.75, 0.4, 0.3, 0.2]$ on $[0.5, 1.0]\,\mathrm{s}$: trace the direct (Striatum D1 $\to$ GPi $\to$ Thalamus) sign logic for the winning channel, and sketch both GPi (lecture firing-rate convention: high/low) and Thalamus outputs over $0 \le t \le 1.0\,\mathrm{s}$ in the boxes below.
+
+\noindent\framebox[0.5\linewidth][l]{\rule{0pt}{3.6cm}GPi (lecture convention)}\framebox[0.5\linewidth][l]{\rule{0pt}{3.6cm}Thalamus}
+
+\newpage
+%---------------------------------------------------------------------
+\textbf{Bonus Question 1.}\hfill\textbf{[2 bonus marks]}\par
+(a) [1 mark] Spaun encodes integers as $\mathrm{NUMBER}\text{-}k = \mathcal{DFT}^{-1}\!\bigl(\mathcal{DFT}(\mathrm{ONE})^k\bigr)$. Explain why $\mathrm{ONE}$ must be unitary for this encoding to work across $k = 1, 2, \dots, 10$, and note how this formula generalizes beyond integers.
+\vspace{3.8cm}
+
+(b) [1 mark] In Lecture~11's \texttt{nengo.spa} question-answering network,
+\[
+\texttt{conv = colour * shape}, \qquad \texttt{out = conv * \textasciitilde cue}.
+\]
+Suppose \texttt{colour = BLUE}, \texttt{shape = SQUARE}, and \texttt{cue} switches from \texttt{ZERO} to \texttt{SQUARE} to \texttt{BLUE}. What is \texttt{out} similar to in each of the three intervals, and why are these \texttt{spa.Cortical} actions \emph{not} an example of basal ganglia action selection?
+\vspace{4.0cm}
+
+\end{document}
