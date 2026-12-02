@@ -1,0 +1,137 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.9in,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{xcolor}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{SYDE 556/750 \quad Practice Test 6: Spatial Semantic Pointers}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+\newcommand{\CC}{\circledast}
+\newcommand{\inv}[1]{\widetilde{#1}}
+\newcommand{\sinc}{\operatorname{sinc}}
+\newcommand{\Circ}{\operatorname{Circ}}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\question}[2]{\par\vspace{10pt}\textbf{Question #1.}\hfill\textbf{[#2 marks]}\par}
+\newcommand{\answerbox}[1]{\par\noindent\framebox[\linewidth]{\rule{0pt}{#1}}\par}
+
+\setlist[itemize]{itemsep=1pt}
+
+\begin{document}
+
+\begin{center}
+\IfFileExists{../lectures/assets/uwlogo.pdf}{\includegraphics[height=1.1cm]{../lectures/assets/uwlogo.pdf}\\[10pt]}{}
+SYDE 556/750 -- Simulating Neurobiological Systems\\[2pt]
+{\Large\bfseries Practice Test 6: Spatial Semantic Pointers}
+\end{center}
+
+\vspace{6pt}
+Student ID: \rule{4.5cm}{0.4pt} \hfill Time: 30 minutes \hfill Total: 20 marks (plus 2 bonus)
+
+\begin{itemize}
+\item \textbf{Closed book.} No notes, textbook, calculator, phone, or other devices.
+\item The marks for each question are shown in brackets on the right.
+\item Write your answers in the space provided. Show your work --- partial credit is given for correct reasoning.
+\item Circular convolution is $z_n = \sum_{j=0}^{d-1} x_j\, y_{(n-j)\bmod d} = \F^{-1}\{\F\{x\} \odot \F\{y\}\}_n$, with identity $e_0 = (1, 0, \dots, 0)$ and involution $\inv{x} = (x_0, x_{d-1}, \dots, x_1)$ satisfying $\F\{\inv{x}\} = \overline{\F\{x\}}$.
+\item DFT: $\hat x_k = \sum_{n=0}^{d-1} x_n e^{-2\pi i k n/d}$; inverse DFT: $x_n = \frac{1}{d}\sum_{k=0}^{d-1} \hat x_k e^{2\pi i k n/d}$; Parseval: $\langle a, b\rangle = \frac{1}{d}\sum_{k=0}^{d-1} \hat a_k \overline{\hat b_k}$.
+\item Fractional binding: $B^x = \F^{-1}\{\F\{B\}^x\} = \F^{-1}\{e^{i\theta x}\}$ for positive unitary $B$; $\sinc(u) = \frac{\sin(\pi u)}{\pi u}$. Leave $\pi$ and roots symbolic where appropriate.
+\end{itemize}
+\hrule
+
+%---------------------------------------------------------------------
+\question{1}{4}
+(a) Consider two unit-length vectors in $\mathbb{R}^4$: $v = \frac{1}{\sqrt{2}}(1, 1, 0, 0)$ and $q = (0, 1, 0, 0)$. Compute $\F\{v\}$ and $\F\{q\}$. Use your Fourier coefficients to explain:
+\begin{itemize}
+\item[(i)] why $\|v^k\|$ blows up as $k$ grows (give an exact expression for $\|v^k\|^2$), even though $\|v\| = 1$;
+\item[(ii)] why $q$ is unitary yet \emph{unsuitable} for fractional binding $q^{1/2}$ in real vector space.
+\end{itemize}
+\vspace{4.0cm}
+
+(b) Now let $B = \bigl(\tfrac{1}{2}, -\tfrac{1}{2}, \tfrac{1}{2}, \tfrac{1}{2}\bigr) \in \mathbb{R}^4$. Show that $\F\{B\} = (1, i, 1, -i)$ (positive unitary). Compute $B^{1/2}$ explicitly using principal phases $\theta \in (-\pi, \pi]$, and write a closed-form expression for $\langle B^0, B^x\rangle$ as a function of real $x$.
+\vspace{4.2cm}
+
+\newpage
+%---------------------------------------------------------------------
+\question{2}{4}
+(a) Let $X \in \mathbb{R}^d$ be a positive unitary axis vector whose Fourier phases $\theta_k$ are sampled uniformly on $[-\pi, \pi]$. Starting from Parseval's identity, derive $\mathbb{E}[\langle X^{x_1}, X^{x_2}\rangle] = \sinc(x_2 - x_1)$ in three lines. State how the finite-$d$ fluctuations around $\sinc$ scale with $d$.
+\vspace{3.8cm}
+
+(b) Using length-scaled encoding $S_h(x) = X^{x/h}$ in $d = 512$, sketch $\langle S_h(1.5), S_h(q)\rangle$ over $q \in [-3, 5]$ in the box below for \textbf{both} $h = 1$ (solid) and $h = 2$ (dashed). Clearly label the peak location, the first zero crossing on each side for both curves, and the negative side lobes. Then write the 2-D SSP $S(x, y)$ and explain in two sentences how grid-search decoding recovers $(x, y)$ from an SSP vector.
+\answerbox{4.6cm}
+
+\newpage
+%---------------------------------------------------------------------
+\question{3}{4}
+(a) Using the Fourier representation $S(x, y) = \F^{-1}\{e^{i(\theta_X x + \theta_Y y)}\}$, prove the shift property
+\[
+S(x_1, y_1) \CC S(x_2, y_2) = S(x_1 + x_2,\; y_1 + y_2).
+\]
+In one sentence, explain why this property is useful for neural path integration.
+\vspace{3.4cm}
+
+(b) A normalized 2-D scene in $d = 512$ stores three objects: $\mathrm{CAT}$ at $(2, 1)$, $\mathrm{DOG}$ at $(-1, -2)$, and $\mathrm{BIRD}$ at $(0, 3)$:
+\[
+M = \frac{1}{\|M_0\|}\Bigl(\mathrm{CAT}\CC S(2, 1) + \mathrm{DOG}\CC S(-1, -2) + \mathrm{BIRD}\CC S(0, 3)\Bigr).
+\]
+(i) Expand $M \CC \inv{\mathrm{CAT}}$, clearly identifying the signal and noise terms, and give the approximate height of the peak at $(2, 1)$. (ii) Write the expression that shifts the \emph{entire scene} by $(-1, 1)$ in one operation, and give the new coordinates of all three objects. (iii) In the box below, sketch the qualitative trend of \emph{position-recovery error} versus number of objects $K \in [2, 50]$ for $d = 128$ and $d = 512$, and explain in one sentence why error stays near zero at small $K$ and then rises sharply.
+\vspace{1.2cm}
+\answerbox{4.0cm}
+
+\newpage
+%---------------------------------------------------------------------
+\question{4}{4}
+(a) A \texttt{nengo\_spa} network represents $S(1, 2)$ in a \texttt{spa.State} ($d = 128$) and shifts it via \texttt{state * shift >> shifted} with \texttt{shift} $= S(0.5, -0.7)$.
+\begin{itemize}
+\item[(i)] What positions do \texttt{state} and \texttt{shifted} decode to, and why is \texttt{shifted}'s peak similarity lower than \texttt{state}'s?
+\item[(ii)] In the box below, sketch both the \emph{decoding error} and the \emph{peak similarity} of \texttt{state} as \texttt{neurons\_per\_dimension} increases from $3$ to $50$. Explain why peak similarity keeps improving even after decoding error has stopped changing.
+\end{itemize}
+\answerbox{3.8cm}
+
+(b) Explain (in 2--3 sentences) why setting an ensemble's encoders to SSPs $e_i = S(x_i, y_i)$ with raised intercepts produces \textbf{place cells}, whereas default random unit encoders do not. Then state how \textbf{HexSSPs} arrange their wave vectors $\vec k_1, \vec k_2, \vec k_3$ to produce \textbf{grid cells}, and explain what adding \emph{rotated} and \emph{scaled} copies of those wave vectors does to the resulting spatial kernel compared to a RandSSP.
+\vspace{4.0cm}
+
+\newpage
+%---------------------------------------------------------------------
+\question{5}{4}
+A dataset $\mathcal{D} = \{x_1, \dots, x_n\}$ of 1-D samples is encoded into a single SSP memory vector with length scale $h$:
+\[
+M_{X,n} = \frac{1}{nh}\sum_{x_i \in \mathcal{D}} X^{x_i/h}, \qquad \hat f_{\mathrm{FIE}}(x \mid \mathcal{D}) = X^{x/h} \cdot M_{X,n}.
+\]
+(a) Compare the memory and query-time complexity (in $n$) of this SSP estimator against a standard Kernel Density Estimator (KDE). Explain why $\hat f_{\mathrm{FIE}}$ is only a \emph{quasi-kernel} estimator, write Glad's correction $f_X(x) \approx \max\{0, X^{x/h}\cdot M_{X,n} - \xi\}$ (stating how $\xi$ is chosen and what neural activation function it resembles), and in the box below sketch a bimodal raw FIE curve (solid) alongside its ReLU-corrected density (dashed), pointing out the negative ripples.
+\answerbox{4.0cm}
+
+(b) Now suppose $M_{XY,n} = \frac{1}{nh^2}\sum_{i=1}^n X^{x_i/h}\CC Y^{y_i/h}$ encodes a 2-D joint dataset.
+\begin{itemize}
+\item[(i)] Write the SSP expression for the unnormalized conditional distribution $f(X = x \mid Y = y_0)$ and name the VSA operation that performs conditioning.
+\item[(ii)] Letting $\Phi_Y = \int_{\mathcal{Y}} Y^{y/h}\,dy$, show that marginalizing out $Y$ can be written as $X^{x/h} \cdot \bigl(\Circ(\Phi_Y)^T M_{XY,n}\bigr)$, and explain why this marginalization is a fixed linear transform in Nengo (needing no extra nonlinear population).
+\end{itemize}
+\vspace{3.8cm}
+
+\newpage
+%---------------------------------------------------------------------
+\textbf{Bonus Question 1.}\hfill\textbf{[2 bonus marks]}\par
+Consider a continuously moving agent at $(x(t), y(t))$ encoded by the 2-D SSP
+\[
+S(t) = X^{x(t)} \CC Y^{y(t)} = \F^{-1}\!\Bigl\{e^{i\bigl(\theta_X x(t) + \theta_Y y(t)\bigr)}\Bigr\}.
+\]
+(a) [1 mark] Differentiate $S(t)$ with respect to $t$ to derive the continuous-time path-integration ODE
+\[
+\frac{dS}{dt} = \left(\frac{dx}{dt}\ln X + \frac{dy}{dt}\ln Y\right) \CC S,
+\]
+explicitly giving the Fourier-domain definition of $\ln X$ and $\ln Y$.
+\vspace{4.5cm}
+
+(b) [1 mark] Suppose you implement this ODE as a recurrent NEF dynamical system in Nengo. Contrast the network resources required when the velocity $(\dot x, \dot y)$ is a \emph{known constant} versus when $(\dot x(t), \dot y(t))$ is a \emph{time-varying represented input} to the network.
+\vspace{4.5cm}
+
+\end{document}

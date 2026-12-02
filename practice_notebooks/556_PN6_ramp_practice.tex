@@ -1,0 +1,395 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.85in,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{
+  compat=1.18,
+  every axis/.append style={grid=major, grid style={gray!25}, tick label style={font=\footnotesize},
+    label style={font=\small}, title style={font=\small}, legend style={font=\scriptsize}},
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{SYDE 556/750 \qquad Ramp practice}
+\rhead{Spatial Semantic Pointers}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\newcommand{\CC}{\circledast}
+\newcommand{\inv}[1]{\widetilde{#1}}
+\newcommand{\sinc}{\operatorname{sinc}}
+\newcommand{\Circ}{\operatorname{Circ}}
+\newcommand{\F}{\mathcal{F}}
+
+\newtcolorbox{idea}{colback=gray!8,colframe=gray!55,boxrule=0.4pt,left=5pt,right=5pt,top=2pt,bottom=2pt,arc=1pt,fonttitle=\bfseries\small,title=Idea for this section}
+\newtcolorbox{trythis}{colback=orange!6,colframe=orange!60!black,boxrule=0.4pt,left=5pt,right=5pt,top=2pt,bottom=2pt,arc=1pt}
+
+\setlist[enumerate]{leftmargin=1.6em,itemsep=6pt,topsep=4pt}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Practice set: one idea at a time}\\[2pt]
+{\large Spatial Semantic Pointers (Lecture 14 and PN6)}\\[4pt]
+{\normalsize Questions. Solutions (with generated plots) are in a separate file. Leave that file closed.}
+\end{center}
+
+\subsection*{How to use this}
+
+Test 6 is Thursday, Dec 3, in the last 30 minutes of class. It is closed book and worth 20 marks (plus 2 bonus). It covers Practice Notebook 6 and Lecture 14 (Spatial Semantic Pointers), and draws on PN1--PN5 for the underlying NEF and symbolic machinery.
+
+Part A rebuilds the three earlier tools this material sits on: the DFT/Parseval link to circular convolution, NEF tuning curves and intercepts, and linear transforms versus nonlinear populations. Part B is the new material, one idea at a time. Part C puts two or more ideas in each question. Part D is a 30-minute paper. \texttt{556\_PN6\_practice\_test.pdf} is a second, independent 30-minute paper with different numbers. Do Part D before you open that one.
+
+\begin{enumerate}[leftmargin=1.4em]
+\item Read the idea box. Attempt the first question for about ten minutes.
+\item Open the solution for that question only. Read the working and inspect the plot, close the file, and rewrite the answer on a blank page.
+\item Attempt the second question with the solutions closed. If it fails, the gap is the idea. Restate the idea box from memory, then try again before you read that solution.
+\item When every second question is possible from a blank page, write Part D in 30 minutes, closed book.
+\end{enumerate}
+
+\begin{trythis}
+\textbf{What a complete answer has.}
+(1) State the Fourier-domain rule: $B^x = \F^{-1}\{\F\{B\}^x\} = \F^{-1}\{e^{i\theta x}\}$ for a positive unitary $B$.
+(2) Distinguish \emph{unit length} ($\|B\|=1$), \emph{unitary} ($|\F\{B\}_k|=1\ \forall k$), and \emph{positive unitary} (DC and Nyquist $= +1$).
+(3) Tie spatial structure back to $\langle X^{x_1}, X^{x_2}\rangle \approx \sinc((x_2 - x_1)/h)$, with $\sinc(u) = \frac{\sin(\pi u)}{\pi u}$.
+(4) For unbinding queries, write both the signal term and the noise sum before taking the similarity map or cleanup.
+(5) For a ``why'', name the mechanism: Fourier magnitude $r_k^k$, complex $(-1)^x$, finite-$d$ phase variance $1/\sqrt{d}$, argmax saturation vs.\ neural shrinkage, LIF intercept cutting off the sinc tail, 3 plane waves at $120^\circ$, or $\sinc$ going negative.
+\end{trythis}
+
+\textbf{Conventions.}
+The DFT is $\hat x_k = \F\{x\}_k = \sum_{n=0}^{d-1} x_n e^{-2\pi i k n / d}$ with inverse $x_n = \frac{1}{d}\sum_{k=0}^{d-1} \hat x_k e^{2\pi i k n / d}$.
+Parseval's identity is $\langle a, b\rangle = \frac{1}{d}\sum_{k=0}^{d-1} \hat a_k \overline{\hat b_k}$, so $\|a\|^2 = \frac{1}{d}\sum_{k=0}^{d-1} |\hat a_k|^2$.
+Circular convolution is $(a \CC b)_n = \sum_{j=0}^{d-1} a_j b_{(n-j)\bmod d} = \F^{-1}\{\hat a \odot \hat b\}_n$, with identity $e_0 = (1, 0, \dots, 0)$ and involution $\inv{a} = (a_0, a_{d-1}, \dots, a_1)$, which satisfies $\F\{\inv{a}\} = \overline{\F\{a\}}$.
+The normalized sinc is $\sinc(u) = \frac{\sin(\pi u)}{\pi u}$ (with $\sinc(0) = 1$, and zeros at $u = \pm 1, \pm 2, \dots$).
+Leave $\pi$, roots, and exact fractions symbolic unless a decimal is asked.
+
+%=====================================================================
+\part*{Part A \quad Pieces of earlier tests that PN6 uses}
+%=====================================================================
+
+\section{Circular convolution, the DFT, and Parseval}
+
+\begin{idea}
+Every SSP identity lives in the Fourier domain. Circular convolution turns into element-wise multiplication $\F\{a \CC b\} = \hat a \odot \hat b$, involution turns into complex conjugation $\F\{\inv{a}\} = \overline{\hat a}$, and dot products satisfy Parseval's identity $\langle a, b\rangle = \frac{1}{d}\sum_{k=0}^{d-1} \hat a_k \overline{\hat b_k}$. Because a real vector has conjugate-symmetric Fourier coefficients ($\hat a_{d-k} = \overline{\hat a_k}$), its DC ($k=0$) and Nyquist ($k=d/2$ for even $d$) components must be real.
+\end{idea}
+
+\begin{enumerate}
+\item Let $a = (1, 0, -1, 0)$ in $\mathbb{R}^4$. Compute its DFT $\hat a = \F\{a\}$ by hand. Check Parseval's identity $\|a\|^2 = \frac{1}{4}\sum_{k=0}^{3}|\hat a_k|^2$. From $\hat a$, write $\F\{\inv{a}\}$ and $\F\{a \CC a\}$ without computing the time-domain convolution sum.
+\item Explain why, for any real vector $b \in \mathbb{R}^d$, the DC component $\hat b_0$ and (for even $d$) the Nyquist component $\hat b_{d/2}$ must be real numbers. If $b$ is also unitary ($|\hat b_k| = 1$ for all $k$), what are the only two possible values of $\hat b_0$ and $\hat b_{d/2}$?
+\end{enumerate}
+
+\section{NEF tuning curves, encoders, and intercepts}
+
+\begin{idea}
+In an NEF ensemble representing a vector $s \in \mathbb{R}^d$, neuron $i$ receives current $J_i(s) = \alpha_i \langle e_i, s\rangle + J_i^{\mathrm{bias}}$ and fires at rate $a_i(s) = G_i(J_i(s))$. The \emph{intercept} $x_{\mathrm{int},i}$ is the value of $\langle e_i, s\rangle$ at which neuron $i$ first starts to fire: the neuron is active only where $\langle e_i, s\rangle > x_{\mathrm{int},i}$. Raising the intercept shrinks the region of input space where the neuron fires.
+\end{idea}
+
+\begin{enumerate}
+\item A LIF neuron has unit-length encoder $e_i \in \mathbb{R}^d$ and intercept $x_{\mathrm{int}} = 0.4$. For which vectors $s$ (with $\|s\| = 1$) does this neuron fire? If $d = 256$ and $e_i$ is drawn uniformly at random on the unit sphere, what is the standard deviation of $\langle e_i, s\rangle$ for a fixed unit vector $s$? Will this neuron fire often if $x_{\mathrm{int}} = 0.4$, or if $x_{\mathrm{int}} = -0.1$?
+\item Suppose instead we set $e_i = s^*$ for a chosen unit vector $s^*$, and keep $x_{\mathrm{int}} = 0.4$. What is the maximum value of $\langle e_i, s\rangle$ over unit vectors $s$, and where does it occur? What happens to the neuron's firing region as $x_{\mathrm{int}}$ is raised from $0.2$ to $0.7$?
+\end{enumerate}
+
+\section{Linear transforms versus bilinear operations in Nengo}
+
+\begin{idea}
+In Nengo, multiplying a represented vector $s$ by any \emph{fixed} matrix $W$ is a linear connection transform and costs zero extra neurons (it is absorbed into decoders/encoders). Circular convolution with a \emph{fixed} vector $c$, i.e.\ $s \mapsto c \CC s = \Circ(c)\, s$, is a linear transform. Circular convolution of \emph{two represented vectors}, $(s_1, s_2) \mapsto s_1 \CC s_2$, is bilinear and requires an intermediate nonlinear population (computing element-wise products in the Fourier domain; the DFT and IDFT themselves are fixed linear maps absorbed into the connection weights).
+\end{idea}
+
+\begin{enumerate}
+\item Classify each SSP operation as ``fixed linear transform (no extra neurons)'' or ``requires a nonlinear population'': (i) shifting a represented SSP $S(x,y)$ by a \emph{known constant} displacement $(\Delta x, \Delta y) = (0.5, -0.7)$; (ii) shifting a represented SSP $S(x,y)$ by a \emph{represented} velocity-step SSP $S(\Delta x(t), \Delta y(t))$; (iii) unbinding a represented scene $M$ with a \emph{fixed} object vector $\inv{\mathrm{CAT}}$; (iv) marginalizing a joint probability SSP $M_{XY}$ using the fixed vector $\Phi_Y$.
+\item Explain why the Nengo expression \texttt{state * shift >> shifted} builds a hidden circular-convolution subnetwork, and why the decoded peak similarity of \texttt{shifted} is slightly lower than that of \texttt{state}.
+\end{enumerate}
+
+%=====================================================================
+\part*{Part B \quad PN6 and Lecture 14, one idea at a time}
+%=====================================================================
+
+\section{Iterated binding $B^k$, norm blowup, and unitary vectors}
+
+\begin{idea}
+For integer $k \ge 0$, iterated binding is $B^k = B \CC B \CC \dots \CC B$ ($k$ times), with $B^0 = e_0 = (1, 0, \dots, 0)$ and $B^{-k} = \inv{B}^k$. In Fourier space, $\F\{B\}_j = r_j e^{i\theta_j}$ gives $\F\{B^k\}_j = r_j^k e^{i k \theta_j}$. If any mode has $r_j > 1$, $\|B^k\|$ explodes exponentially; if $r_j < 1$, that mode collapses to zero. A \textbf{unitary} vector has $r_j = 1$ for every $j$, so $\|B^k\| = 1$ for all $k$. A \textbf{positive unitary} vector additionally pins DC ($k=0$) and Nyquist ($k=d/2$ for even $d$) to $+1$ ($\theta_0 = \theta_{d/2} = 0$) so that fractional powers $B^x$ stay real.
+\end{idea}
+
+Below (left) is $\|B^k\|$ for a random unit-length vector versus a unitary vector in $d = 256$ (seed $556$). Right is the pairwise dot-product heat map $\langle B^{k_1}, B^{k_2}\rangle$ for the unitary $B$ over $k_1, k_2 \in \{0,\dots,10\}$.
+
+\begin{center}
+\begin{minipage}[c]{0.52\textwidth}
+\begin{tikzpicture}
+\begin{semilogyaxis}[width=\linewidth, height=5.4cm, xmin=0, xmax=25, ymin=0.5, ymax=1e9,
+  xlabel={integer power $k$}, ylabel={$\|B^k\|$},
+  legend pos=north west, legend cell align=left]
+  \addplot[red!75!black, very thick] table[x=k, y=rand_norm] {pn6_data/norm_growth.dat};
+  \addplot[blue!70!black, very thick, dashed] table[x=k, y=unit_norm] {pn6_data/norm_growth.dat};
+  \legend{random unit $B$ ($\|B\|=1$), unitary $B$}
+\end{semilogyaxis}
+\end{tikzpicture}
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.45\textwidth}
+\centering
+\includegraphics[width=\linewidth]{pn6_data/int_powers_heatmap.png}
+\end{minipage}
+\end{center}
+
+\begin{enumerate}
+\item Take $v = \frac{1}{\sqrt{2}}(1, 1, 0, 0)$ in $\mathbb{R}^4$. Verify $\|v\| = 1$, compute $\F\{v\}$, and use Parseval's identity to write an exact formula for $\|v^k\|^2$ as a function of $k \ge 1$. Explain in one sentence why a random unit vector in $d = 256$ blows up on the semilog plot above even though $\|B\| = 1$.
+\item Explain why the heat map on the right is bright ($1$) along the diagonal $k_1 = k_2$ and near $0$ everywhere else. Now consider the unitary shift $q = (0, 1, 0, 0)$ in $\mathbb{R}^4$. Compute $\F\{q\}$ and show why $q$ is unitary yet \emph{not} positive unitary, and what goes wrong if you try to compute $q^{1/2} = \F^{-1}\{\F\{q\}^{1/2}\}$.
+\end{enumerate}
+
+\section{Fractional binding $B^x$ by hand}
+
+\begin{idea}
+For a positive unitary vector $B$ with Fourier phases $\theta_k$ ($\theta_{d-k} = -\theta_k$, $\theta_0 = 0$, and $\theta_{d/2} = 0$ if $d$ is even), fractional binding extends $B^k$ to any real exponent $x \in \mathbb{R}$:
+\[
+B^x = \F^{-1}\!\bigl\{\F\{B\}^x\bigr\} = \F^{-1}\!\bigl\{e^{i\theta x}\bigr\}.
+\]
+Because the phases stay conjugate-symmetric and the DC/Nyquist modes stay $+1$, $B^x$ is always a real unitary vector with $\|B^x\| = 1$, and $B^{x_1} \CC B^{x_2} = B^{x_1 + x_2}$ for all $x_1, x_2 \in \mathbb{R}$.
+\end{idea}
+
+\begin{enumerate}
+\item In $\mathbb{R}^3$, let $B = (0, 1, 0)$. Compute $\F\{B\}$ and check that $B$ is positive unitary (note that $d = 3$ is odd, so there is no Nyquist mode). Using principal phases $\theta \in (-\pi, \pi]$, compute $B^{1/2}$ explicitly by inverse DFT. Verify directly by circular convolution that $B^{1/2} \CC B^{1/2} = B$ and $\|B^{1/2}\| = 1$.
+\item In $\mathbb{R}^4$, let $B = \bigl(\tfrac{1}{2}, -\tfrac{1}{2}, \tfrac{1}{2}, \tfrac{1}{2}\bigr)$. Verify that $\F\{B\} = (1, i, 1, -i)$, so $B$ is positive unitary. Compute $B^{1/2}$, $B^2$, and $B^{-1}$. Give a closed-form formula for the similarity $\langle B^0, B^x\rangle$ as a function of real $x$.
+\end{enumerate}
+
+\section{The $\sinc$ similarity property, length scale, and dimension}
+
+\begin{idea}
+By Parseval's identity, for a unitary $X \in \mathbb{R}^d$ with Fourier phases $\theta_k$,
+\[
+\langle X^{x_1}, X^{x_2}\rangle = \frac{1}{d}\sum_{k=0}^{d-1} e^{i\theta_k (x_2 - x_1)} = \frac{1}{d}\sum_{k=0}^{d-1} \cos\bigl(\theta_k (x_2 - x_1)\bigr).
+\]
+When phases are sampled uniformly on $[-\pi, \pi]$, the expectation of $\cos(\theta \Delta x)$ is $\frac{1}{2\pi}\int_{-\pi}^{\pi}\cos(\theta \Delta x)\,d\theta = \frac{\sin(\pi \Delta x)}{\pi \Delta x} = \sinc(\Delta x)$. Thus for large $d$, $\langle X^{x_1}, X^{x_2}\rangle \approx \sinc(x_2 - x_1)$, with finite-$d$ fluctuations shrinking as $1/\sqrt{d}$. Introducing a length scale $h > 0$ via $S_h(x) = X^{x/h}$ rescales the similarity to $\sinc((x_2 - x_1)/h)$.
+\end{idea}
+
+Below is $\langle B^0, B^x\rangle$ for random positive-unitary vectors of dimensions $d = 64, 256, 1024$ overlaid with ideal $\sinc(x)$ (seed $556$).
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=0.88\textwidth, height=5.4cm, xmin=-5, xmax=5, ymin=-0.45, ymax=1.1,
+  xlabel={$x$}, ylabel={$\langle B^0, B^x\rangle$},
+  legend pos=north east, legend cell align=left]
+  \addplot[black, very thick] table[x=x, y=sinc] {pn6_data/sinc_dims.dat};
+  \addplot[red!75!black, thick, opacity=0.85] table[x=x, y=d64] {pn6_data/sinc_dims.dat};
+  \addplot[blue!75!black, thick] table[x=x, y=d256] {pn6_data/sinc_dims.dat};
+  \addplot[Green!65!black, thick, dashed] table[x=x, y=d1024] {pn6_data/sinc_dims.dat};
+  \legend{ideal $\sinc(x)$, $d = 64$, $d = 256$, $d = 1024$}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}
+\item Derive $\mathbb{E}[\langle X^{x_1}, X^{x_2}\rangle] = \sinc(x_2 - x_1)$ in three lines starting from Parseval's identity. What does the $\sinc$ profile buy us for representing continuous position, and what happens at non-zero integer differences $x_2 - x_1 \in \mathbb{Z}\setminus\{0\}$?
+\item From the plot, how does the error around ideal $\sinc(x)$ change as $d$ goes from $64$ to $256$ to $1024$? (The measured RMSEs are $0.142$, $0.033$, and $0.018$.) Now suppose we encode $S_h(x) = X^{x/h}$ with $h = 2$ instead of $h = 1$. Where are the peak and first two zero crossings of $\langle S_h(1.5), S_h(q)\rangle$ as a function of $q$?
+\end{enumerate}
+
+\section{Encoding and grid-decoding 2-D positions}
+
+\begin{idea}
+A 2-D position $(x, y)$ is encoded with two independent positive-unitary axis vectors $X, Y \in \mathbb{R}^d$:
+\[
+S(x, y) = X^x \CC Y^y = \F^{-1}\!\bigl\{e^{i(\theta_X x + \theta_Y y)}\bigr\}.
+\]
+Because the phases $\theta_X$ and $\theta_Y$ are independent, the 2-D similarity factors into a product of sincs:
+\[
+\langle S(x_1, y_1), S(x_2, y_2)\rangle \approx \sinc(x_2 - x_1)\,\sinc(y_2 - y_1).
+\]
+Standard \textbf{grid-search decoding} evaluates $\langle \hat S, S(x, y)\rangle$ over a grid of candidate points and returns $\arg\max_{(x,y)} \langle \hat S, S(x, y)\rangle$.
+\end{idea}
+
+\begin{enumerate}
+\item Write $S(2, -1)$ in terms of $X$ and $Y$, and give its Fourier representation. Using the 2-D product-of-sincs approximation, evaluate the expected similarity of $S(2, -1)$ with $S(2, -1)$, $S(2.5, -1)$, $S(3, -1)$, and $S(2.5, -0.5)$.
+\item Describe the grid-search decoder in two sentences. What are the peak similarity and decoded coordinate when decoding a clean vector $S(2, -1)$ on a grid of spacing $0.1$ covering $[-5, 5]^2$? What limits the accuracy of grid-search decoding for a clean SSP, and what happens if the true position $(x^*, y^*)$ lies outside the search grid?
+\end{enumerate}
+
+\section{The shift property and path integration}
+
+\begin{idea}
+Binding two SSPs adds their underlying coordinates without ever decoding them:
+\[
+S(x_1, y_1) \CC S(x_2, y_2) = S(x_1 + x_2,\; y_1 + y_2).
+\]
+This preserves Euclidean translation on a high-dimensional Clifford torus. In discrete time, path integration updates position by $S_{t+\Delta t} = (X^{\Delta x_t} \CC Y^{\Delta y_t}) \CC S_t$. In continuous time, differentiating $S(t) = \F^{-1}\{e^{i(\theta_X x(t) + \theta_Y y(t))}\}$ yields the SSP differential equation
+\[
+\frac{dS}{dt} = \left(\frac{dx}{dt}\ln X + \frac{dy}{dt}\ln Y\right) \CC S, \qquad \ln X = \F^{-1}\{i\theta_X\}.
+\]
+\end{idea}
+
+\begin{enumerate}
+\item Prove $S(x_1, y_1) \CC S(x_2, y_2) = S(x_1 + x_2, y_1 + y_2)$ in two lines using the Fourier representation. Apply it to find what position $S(1, 2) \CC S(0.5, -0.7)$ encodes, and what $S(1, 2) \CC \inv{S(0.5, -0.7)}$ encodes.
+\item Why is the shift property useful for path integration in a neural cognitive architecture? Then differentiate $S(t) = \F^{-1}\{e^{i(\theta_X x(t) + \theta_Y y(t))}\}$ with respect to $t$ to derive the continuous-time ODE above.
+\end{enumerate}
+
+\section{Multiple objects: bundling, querying, and capacity}
+
+\begin{idea}
+A multi-object scene bundles object symbols bound to their SSP positions into one $d$-D vector:
+\[
+M = \sum_{i=1}^{K} \mathrm{OBJ}_i \CC S(x_i, y_i) \qquad \text{(optionally normalized by } 1/\|M\| \approx 1/\sqrt{K}\text{)}.
+\]
+Querying ``where is $\mathrm{OBJ}_j$?'' unbinds with $\inv{\mathrm{OBJ}_j}$ and grid-decodes the similarity map. Querying ``what is at $(x_0, y_0)$?'' unbinds with $\inv{S(x_0, y_0)} = S(-x_0, -y_0)$ and cleans up against the object vocabulary. Binding the whole scene with $S(\Delta x, \Delta y)$ shifts every object simultaneously. As $K$ grows, the normalized peak falls like $1/\sqrt{K}$ while the $K-1$ cross-terms add background noise; once a background peak exceeds the true peak, argmax jumps to a wrong location.
+\end{idea}
+
+Below is the measured position-recovery error (mean Euclidean distance to true position) and peak similarity for a scene of $K$ random objects placed uniformly in $[-3.5, 3.5]^2$ at $d = 128$ and $d = 512$ (seed $556$).
+
+\begin{center}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.7cm}, width=0.45\textwidth, height=5.0cm]
+\nextgroupplot[xmin=0, xmax=52, ymin=0, ymax=4.0, xlabel={number of objects $K$}, ylabel={mean decode error},
+  legend pos=north west, legend cell align=left]
+  \addplot[red!75!black, very thick, mark=square*] table[x=K, y=err128] {pn6_data/scene_capacity.dat};
+  \addplot[blue!70!black, very thick, mark=*] table[x=K, y=err512] {pn6_data/scene_capacity.dat};
+  \legend{$d = 128$, $d = 512$}
+\nextgroupplot[xmin=0, xmax=52, ymin=0, ymax=0.85, xlabel={number of objects $K$}, ylabel={peak similarity},
+  legend pos=north east, legend cell align=left]
+  \addplot[red!75!black, very thick, mark=square*] table[x=K, y=pk128] {pn6_data/scene_capacity.dat};
+  \addplot[blue!70!black, very thick, mark=*] table[x=K, y=pk512] {pn6_data/scene_capacity.dat};
+  \addplot[black, thick, dashed] table[x=K, y=theory_pk] {pn6_data/scene_capacity.dat};
+  \legend{$d = 128$, $d = 512$, $1/\sqrt{K}$}
+\end{groupplot}
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}
+\item Build the unnormalized scene $M$ for $\mathrm{CAT} \to (2, 1)$, $\mathrm{DOG} \to (-1, -2)$, $\mathrm{BIRD} \to (0, 3)$. (i) Expand the query $M \CC \inv{\mathrm{DOG}}$, naming signal and noise, and state what grid decoding returns. (ii) Write the expression to query ``what object is at $(0, 3)$?'' and state what cleanup returns. (iii) Expand $M \CC S(-1, 1)$ and give the new coordinates of all three objects.
+\item Read the two capacity plots above. At $d = 128$, why does the mean decode error shoot up sharply between $K = 5$ and $K = 20$ even though the true peak height $1/\sqrt{K}$ decays smoothly? Why does the $d = 128$ peak similarity sit \emph{above} $1/\sqrt{K}$ at $K = 30$ and $50$? (Hint: what is the grid-search decoder taking the maximum of?)
+\end{enumerate}
+
+\section{SSPs in spiking neurons (Nengo)}
+
+\begin{idea}
+In \texttt{nengo\_spa}, an SSP is just a unitary semantic pointer: \texttt{X**x} performs fractional binding (requiring \texttt{X} to be positive unitary), \texttt{spa.State} holds the $d$-D vector in spiking LIF neurons, and \texttt{state * shift >> shifted} builds a neural circular-convolution subnetwork. Finite-neuron approximation and regularization shrink the represented norm ($\|\hat S\| < 1$) and add noise, lowering the peak similarity. Yet grid-decoding takes an $\arg\max$ over a sharp sinc peak, so decoding error hits zero (the grid floor) at small neuron counts while peak similarity continues climbing toward $1$ as neurons increase.
+\end{idea}
+
+\begin{enumerate}
+\item A single $d = 128$ ensemble represents $S(2, -1)$ with \texttt{neurons\_per\_dimension} $\in \{3, 5, 10, 25, 50\}$. In simulation (seed $556$), decoding error drops to $0.00$ by $5$ neurons/dim and stays $0.00$ thereafter, while peak similarity keeps rising: $0.27 \to 0.45 \to 0.65 \to 0.87 \to 0.92$ (and $\|\hat S\|$ rises from $0.37$ to $0.92$). Explain \emph{why} peak similarity keeps improving after the decoded position has stopped changing.
+\item In the neural shift network \texttt{state * shift >> shifted} with \texttt{state} $= S(1, 2)$ and \texttt{shift} $= S(0.5, -0.7)$, what positions do the two states decode to? Why is the peak similarity of \texttt{shifted} ($0.71$) noticeably lower than that of \texttt{state} ($0.83$)?
+\end{enumerate}
+
+\section{Place cells from SSP encoders}
+
+\begin{idea}
+If an ensemble represents $S(x, y)$ and neuron $i$'s encoder is set to an SSP at preferred location $(x_i, y_i)$, $e_i = S(x_i, y_i)$, then neuron $i$'s input drive is
+\[
+\langle e_i, S(x, y)\rangle = \langle S(x_i, y_i), S(x, y)\rangle \approx \sinc(x - x_i)\,\sinc(y - y_i).
+\]
+With a raised intercept (e.g.\ $0.2$--$0.8$), the neuron stays silent over the low ripples away from $(x_i, y_i)$ and fires in a compact localized blob around $(x_i, y_i)$: a \textbf{place cell}. Default random encoders have unstructured dot products of std $1/\sqrt{d}$ everywhere, producing diffuse firing with no localized place field.
+\end{idea}
+
+\begin{enumerate}
+\item Suppose neuron $i$ has encoder $e_i = S(1.8, -1.2)$ and intercept $x_{\mathrm{int}} = 0.35$. Using the $\sinc$ approximation, estimate the input drive $\langle e_i, S(x, y)\rangle$ at $(1.8, -1.2)$, at $(2.3, -1.2)$, and at $(2.8, -1.2)$, and state whether the neuron fires at each point.
+\item Explain in two sentences why setting encoders to SSPs (with raised intercepts) produces clean place fields whereas Nengo's default random encoders give neurons that either stay silent or fire broadly across the entire arena.
+\end{enumerate}
+
+\section{Grid cells and HexSSPs versus RandSSPs}
+
+\begin{idea}
+Reconstructing $n_p$ ideal Gaussian place cells $P$ through a bottleneck hidden layer $G$ ($n_g < n_p$), $\min_{G,W}\|P - GW\|_F^2$ with $W^* = (G^TG)^{-1}G^TP$, makes $PP^T$ approximately circulant, so optimal hidden responses are Fourier plane waves. Adding a \emph{non-negativity} constraint yields grid-cell activity proportional to a sum of three plane waves at $120^\circ$:
+\[
+g(\vec x) \propto \sum_{j=1}^{3} \bigl(e^{i\vec k_j\cdot\vec x} + e^{-i\vec k_j\cdot\vec x}\bigr) = 2\sum_{j=1}^{3}\cos(\vec k_j\cdot\vec x), \qquad |\vec k_1| = |\vec k_2| = |\vec k_3|,\quad \sum_{j=1}^{3}\vec k_j = \vec 0.
+\]
+Writing a multi-D SSP as $S(\vec x) = \F^{-1}\{e^{i A \vec x}\}$, \textbf{RandSSPs} pick random rows of $A$, whereas \textbf{HexSSPs} pick rows at the vertices of an equilateral triangle (2-D simplex), plus \emph{rotated} and \emph{scaled} copies. Rotations turn the hexagonal grid into a central peak with concentric rings; adding multiple scales damps the rings and yields a smoother, lower-sidelobe kernel than RandSSPs.
+\end{idea}
+
+\begin{enumerate}
+\item Use Euler's formula to simplify $\sum_{j=1}^3 (e^{i\vec k_j\cdot\vec x} + e^{-i\vec k_j\cdot\vec x})$ into a real sum of cosines. What happens to the hexagonal grid pattern if you (i) rotate all three $\vec k_j$ by $30^\circ$, or (ii) double the length $|\vec k_j|$ of all three wave vectors?
+\item Contrast the similarity-to-origin map $\langle S(0,0), S(x,y)\rangle$ for three HexSSP constructions: (i) a single 3-vector equilateral simplex, (ii) multiple rotated copies of that simplex, and (iii) multiple rotated \emph{and} scaled copies. Why do HexSSPs outperform RandSSPs when approximating smooth functions or decoding place cells?
+\end{enumerate}
+
+\section{SSPs as probabilities}
+
+\begin{idea}
+A standard Kernel Density Estimator (KDE), $P_{\mathcal{D}}(x) = \frac{1}{nh}\sum_{i=1}^n k_h(x, x_i)$, needs $\mathcal{O}(n)$ memory and $\mathcal{O}(n)$ query time. With SSPs, $k_h(x, x') \approx X^{x/h}\cdot X^{x'/h}$, so the entire dataset compresses into one fixed-size $d$-D bundle:
+\[
+M_{X,n} = \frac{1}{nh}\sum_{x_i \in \mathcal{D}} X^{x_i/h}, \qquad \hat f_{\mathrm{FIE}}(x \mid \mathcal{D}) = X^{x/h}\cdot M_{X,n},
+\]
+cutting memory and query time to $\mathcal{O}(1)$ in $n$. Because $\sinc$ goes negative, this is a \emph{quasi-kernel} (a Fourier Integral Estimator, FIE). Glad's correction makes it a valid non-negative density via a ReLU with bias $-\xi$:
+\[
+f_X(x) \approx \max\!\bigl\{0,\; X^{x/h}\cdot M_{X,n} - \xi\bigr\},
+\]
+with $\xi$ chosen so the integral equals $1$. For a joint dataset $M_{XY,n} = \frac{1}{nh^2}\sum X^{x_i/h}\CC Y^{y_i/h}$, \textbf{conditioning} on $Y = y$ is unbinding ($M_{XY,n}\CC Y^{-y/h}$, then normalize), and \textbf{marginalization} over $Y$ is multiplication by the fixed circulant matrix $\Circ(\Phi_Y)^T$ where $\Phi_Y = \int_{\mathcal{Y}} Y^{y/h}\,dy$.
+\end{idea}
+
+\begin{enumerate}
+\item State the two scaling bottlenecks of a standard KDE in the number of samples $n$, and explain how the dot-product property of SSPs turns both into $\mathcal{O}(1)$ in $n$. Why is $\hat f_{\mathrm{FIE}}(x) = X^{x/h}\cdot M_{X,n}$ called a \emph{quasi-kernel} estimator, and what neural nonlinearity corresponds to Glad's correction $\max\{0, X^{x/h}\cdot M_{X,n} - \xi\}$?
+\item Given the joint SSP memory $M_{XY,n}$ over $(X, Y)$: (i) write the SSP expression for the unnormalized conditional density $f(X = x \mid Y = y_0)$ and name the VSA operation used; (ii) derive the marginalization identity $(X^{x/h}\CC \Phi_Y)\cdot M_{XY,n} = X^{x/h}\cdot (\Circ(\Phi_Y)^T M_{XY,n})$ and explain why marginalization costs no extra nonlinear population in Nengo.
+\end{enumerate}
+
+%=====================================================================
+\part*{Part C \quad Questions that each use two or more ideas}
+%=====================================================================
+
+\begin{trythis}
+These are allowed to feel like the test. Attempt all four before opening their solutions.
+\end{trythis}
+
+\begin{enumerate}
+\item \textbf{Choosing an axis vector: three failure modes.} Three students try to build a 1-D SSP in $d = 4$:
+\begin{itemize}[itemsep=2pt]
+\item Student A picks $v = \frac{1}{\sqrt{2}}(1, 1, 0, 0)$ (unit length, not unitary).
+\item Student B picks $q = (0, 1, 0, 0)$ (unitary, Nyquist $= -1$).
+\item Student C picks $B = (\frac{1}{2}, -\frac{1}{2}, \frac{1}{2}, \frac{1}{2})$ (positive unitary).
+\end{itemize}
+For each student, say what happens when they compute (i) $S(10)$, and (ii) $S(0.5)$. Even though Student C's vector is valid in $\mathbb{R}^4$, why is $d = 4$ still terrible for encoding a continuous arena $[-5, 5]$? (Compute $\langle B^0, B^x\rangle$ to justify!)
+
+\item \textbf{Cognitive SLAM: allocentric map, egocentric shift, and neural cost.} A robot stores a 2-D semantic map $M = \sum_{i=1}^K \mathrm{OBJ}_i \CC S(x_i, y_i)$ in allocentric (world) coordinates, and maintains its own position $S_{\mathrm{ego}} = S(x_r, y_r)$ via a path integrator. (a) What single VSA operation converts $M$ into an \emph{egocentric} map centered on the robot's current position? Verify on one term $\mathrm{OBJ}_i \CC S(x_i, y_i)$. (b) If the robot is moving so $S_{\mathrm{ego}}(t)$ changes continuously, does this conversion require a nonlinear population in Nengo or only a fixed linear transform? What about querying ``where is the \texttt{DOOR} in egocentric coordinates?'' (c) As the robot maps more landmarks ($K$ grows), how does the signal-to-noise ratio of landmark queries scale with $K$ and $d$?
+
+\item \textbf{Place cells, length scale $h$, and intercepts.} An ensemble representing $S_h(x) = X^{x/h}$ in 1-D uses SSP encoders $e_i = S_h(x_i)$ and LIF intercepts $x_{\mathrm{int}} = 0.5$. (a) Approximately how wide is neuron $i$'s place field (distance from $x_i$ to the edge where firing stops) as a function of $h$? (Use $\sinc(0.5) = 2/\pi \approx 0.64$ and $\sinc(0.6) \approx 0.50$.) (b) How does doubling $h$ affect the spatial resolution of place fields, and how does raising the intercept from $0.2$ to $0.6$ affect it? (c) What happens if the intercept is set \emph{too low} (e.g.\ $x_{\mathrm{int}} = 0.05$) in a RandSSP vs.\ a rotated-and-scaled HexSSP?
+
+\item \textbf{Probability conditioning meets scene capacity.} A joint dataset of $n = 1000$ pairs $(x_i, y_i)$ is compressed into $M_{XY,n} = \frac{1}{nh^2}\sum_{i=1}^{n} X^{x_i/h} \CC Y^{y_i/h}$ in dimension $d = 512$. (a) Why does increasing $n$ from $1000$ to $100{,}000$ \emph{not} increase memory size or query time, unlike adding $100{,}000$ distinct discrete objects to a scene? (b) When you condition on $Y = y_0$ via $M_{XY,n}\CC Y^{-y_0/h}$, explain qualitatively what happens to samples $(x_i, y_i)$ with $|y_i - y_0| \ll h$ versus samples with $|y_i - y_0| \gg h$.
+\end{enumerate}
+
+%=====================================================================
+\part*{Part D \quad Practice paper (30 minutes, 20 marks, closed book)}
+%=====================================================================
+
+\textit{Write answers on separate paper. This is not the same paper as \texttt{556\_PN6\_practice\_test.pdf}.}
+
+\begin{enumerate}
+\item \textbf{Unitary vectors and fractional binding} [4].
+\begin{enumerate}[label=(\alph*)]
+\item {}[2] Let $B = (0, 1, 0)$ in $\mathbb{R}^3$. Compute $\F\{B\}$, verify it is positive unitary, and compute $B^{1/2}$ explicitly. Check $B^{1/2}\CC B^{1/2} = B$.
+\item {}[2] Explain why a random unit-length vector $u \in \mathbb{R}^{256}$ ($\|u\|=1$) is \emph{not} unitary, and describe what happens to $\|u^k\|$ as $k$ increases from $0$ to $30$. Why must a unitary vector in even dimension $d$ also have DC and Nyquist equal to $+1$ for fractional powers $B^x$?
+\end{enumerate}
+
+\item \textbf{1-D and 2-D similarity and decoding} [4].
+\begin{enumerate}[label=(\alph*)]
+\item {}[2] Starting from Parseval's identity for a unitary $X \in \mathbb{R}^d$ with uniform random phases $\theta_k \in [-\pi, \pi]$, show that $\mathbb{E}[\langle X^{x_1}, X^{x_2}\rangle] = \sinc(x_2 - x_1)$. Sketch $\langle S(0.3), S(q)\rangle$ over $q \in [-3, 3]$ for $d = 512$, marking the peak and the first two zeros on each side, and state how the curve changes at $d = 64$.
+\item {}[2] Write the 2-D SSP $S(x, y)$ and its approximate similarity to $S(x', y')$. Describe how grid-search decoding recovers $(x, y)$ from a noisy estimate $\hat S$.
+\end{enumerate}
+
+\item \textbf{Shift property and scene memory} [4].
+\begin{enumerate}[label=(\alph*)]
+\item {}[2] Prove $S(x_1, y_1)\CC S(x_2, y_2) = S(x_1+x_2, y_1+y_2)$ in Fourier space. Why is this property valuable for path integration?
+\item {}[2] A normalized scene holds $M = \frac{1}{\|M_0\|}\bigl(\mathrm{CAT}\CC S(2,1) + \mathrm{DOG}\CC S(-1,-2) + \mathrm{BIRD}\CC S(0,3)\bigr)$ in $d = 512$. Write the query for the position of \texttt{CAT}, separate signal and noise, and estimate the expected peak similarity (around $1/\sqrt{K}$). What goes wrong as $K$ increases to $20$ or $50$?
+\end{enumerate}
+
+\item \textbf{Neural SSPs, place cells, and grid cells} [4].
+\begin{enumerate}[label=(\alph*)]
+\item {}[2] In Nengo, a \texttt{spa.State} represents $S(2,-1)$ and \texttt{state * shift >> shifted} shifts it by $(0.5, -0.7)$. Why is $\|\hat S\| < 1$, why does \texttt{shifted} have lower peak similarity than \texttt{state}, and why does peak similarity keep rising with \texttt{neurons\_per\_dimension} after the decoded position error has already reached $0$?
+\item {}[2] Explain why SSP encoders $e_i = S(x_i, y_i)$ with raised intercepts produce place cells while default random encoders do not. Then state how HexSSPs construct grid-cell-like representations using three plane waves, and what adding rotated and scaled copies accomplishes.
+\end{enumerate}
+
+\item \textbf{SSPs as probabilities} [4].
+\begin{enumerate}[label=(\alph*)]
+\item {}[2] Write the SSP Fourier Integral Estimator $\hat f_{\mathrm{FIE}}(x\mid\mathcal{D})$ in terms of $M_{X,n}$, explain its memory/time advantage over a standard KDE, and write Glad's ReLU correction (naming the role of $\xi$).
+\item {}[2] Given a joint bundle $M_{XY,n}$, write the SSP operations for (i) conditioning on $Y = y_0$, and (ii) marginalizing out $Y$ using $\Phi_Y = \int_{\mathcal{Y}} Y^{y/h}\,dy$ and $\Circ(\Phi_Y)^T$. Which of the two can be implemented as a single fixed linear matrix transform when $y_0$ is fixed, and which when $y_0$ is a represented variable?
+\end{enumerate}
+\end{enumerate}
+
+\textbf{Bonus} [2]. Derive the continuous-time SSP path-integration ODE $\frac{dS}{dt} = (\dot x \ln X + \dot y \ln Y)\CC S$ from $S(t) = \F^{-1}\{e^{i(\theta_X x(t) + \theta_Y y(t))}\}$, and identify $\ln X$ in Fourier space.
+
+\vspace{8pt}
+Mark Part D yourself against the solutions, and redo every section from Parts A--C where you lost a mark.
+
+\end{document}

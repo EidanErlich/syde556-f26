@@ -1,0 +1,351 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.85in,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{
+  compat=1.18,
+  every axis/.append style={grid=major, grid style={gray!25}, tick label style={font=\footnotesize},
+    label style={font=\small}, title style={font=\small}, legend style={font=\scriptsize}},
+}
+\definecolor{cA}{HTML}{1F77B4}
+\definecolor{cB}{HTML}{FF7F0E}
+\definecolor{cC}{HTML}{2CA02C}
+\definecolor{cD}{HTML}{D62728}
+\definecolor{cE}{HTML}{9467BD}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{SYDE 556/750 \qquad Practice Test 6}
+\rhead{Solutions \& marking guide}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\newcommand{\CC}{\circledast}
+\newcommand{\inv}[1]{\widetilde{#1}}
+\newcommand{\sinc}{\operatorname{sinc}}
+\newcommand{\Circ}{\operatorname{Circ}}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\ans}[1]{\par\vspace{4pt}{\bfseries #1}\quad}
+
+\newtcolorbox{marking}{colback=blue!3,colframe=blue!40!black,boxrule=0.4pt,left=4pt,right=4pt,top=2pt,bottom=2pt,arc=1pt,fonttitle=\bfseries\small,title=Marking}
+\newtcolorbox{trap}{colback=red!4,colframe=red!50!black,boxrule=0.4pt,left=4pt,right=4pt,top=2pt,bottom=2pt,arc=1pt,fonttitle=\bfseries\small,title=Where marks are usually lost}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Practice Test 6: Spatial Semantic Pointers --- Solutions}\\[2pt]
+Total: 20 marks plus 2 bonus. All curves, heat maps, and Nengo simulations are generated and verified by \texttt{pn6\_data/make\_data.py} (seed $556$, Nengo~4.1).
+\end{center}
+
+%=====================================================================
+\section*{Question 1 \hfill (4)}
+
+\ans{(a) [2]}
+Compute the DFT $\hat x_k = \sum_{n=0}^{3} x_n (-i)^{kn}$ for both vectors:
+\[
+\F\{v\} = \frac{1}{\sqrt{2}}\bigl(2,\; 1-i,\; 0,\; 1+i\bigr) = \bigl(\sqrt{2},\; e^{-i\pi/4},\; 0,\; e^{i\pi/4}\bigr),
+\]
+\[
+\F\{q\} = \bigl(1,\; -i,\; -1,\; i\bigr).
+\]
+\begin{itemize}[itemsep=2pt]
+\item[(i)] Even though $\|v\| = 1$, $v$ is \emph{not unitary} because its Fourier magnitudes are $|\hat v| = (\sqrt{2}, 1, 0, 1) \ne (1, 1, 1, 1)$. Under iterated binding, $\F\{v^k\} = (2^{k/2}, e^{-ik\pi/4}, 0, e^{ik\pi/4})$, so by Parseval's identity,
+\[
+\|v^k\|^2 = \frac{1}{4}\sum_{j=0}^{3} |\hat v_j|^{2k} = \frac{2^k + 1 + 0 + 1}{4} = \frac{2^k + 2}{4} \qquad (k \ge 1).
+\]
+The DC mode ($|\hat v_0| = \sqrt{2} > 1$) causes $\|v^k\|$ to blow up exponentially ($\|v^{10}\| \approx 16.0$), while the Nyquist mode ($0$) is wiped out.
+\item[(ii)] Every entry of $\F\{q\}$ has magnitude $1$, so $q$ \emph{is} unitary ($\|q^k\| = 1$ for all integers $k$). However, its Nyquist coefficient is $\hat q_2 = -1$ (not $+1$), so $q$ is \emph{not positive unitary}. Raising to $x = 1/2$ gives $\hat q_2^{1/2} = (-1)^{1/2} = i \notin \mathbb{R}$, breaking conjugate symmetry and yielding a \textbf{complex} vector $q^{1/2} \notin \mathbb{R}^4$ (specifically $(0.604+0.25i,\, 0.604-0.25i,\, -0.104+0.25i,\, -0.104-0.25i)$).
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{semilogyaxis}[width=0.72\textwidth, height=4.4cm, xmin=0, xmax=25, ymin=0.5, ymax=1e9,
+  xlabel={integer power $k$}, ylabel={$\|B^k\|$ ($d = 256$)},
+  legend pos=north west, legend cell align=left]
+  \addplot[cD, very thick] table[x=k, y=rand_norm] {pn6_data/norm_growth.dat};
+  \addplot[cA, very thick, dashed] table[x=k, y=unit_norm] {pn6_data/norm_growth.dat};
+  \legend{random unit $B$ ($\|B\|=1$), unitary $B$}
+\end{semilogyaxis}
+\end{tikzpicture}
+\end{center}
+
+\begin{marking}
+0.5: both DFTs correct. \ 0.75: $\|v^k\|^2 = (2^k+2)/4$ and explanation via $|\hat v_0|=\sqrt{2}>1$. \ 0.75: $q$ is unitary, Nyquist $=-1 \implies (-1)^{1/2}=i$ makes $q^{1/2}$ complex.
+\end{marking}
+
+\ans{(b) [2]}
+For $B = \bigl(\tfrac{1}{2}, -\tfrac{1}{2}, \tfrac{1}{2}, \tfrac{1}{2}\bigr)$:
+\[
+\begin{aligned}
+\hat B_0 &= \tfrac{1 - 1 + 1 + 1}{2} = 1, &
+\hat B_1 &= \tfrac{1 + (-1)(-i) + (-1) + i}{2} = i = e^{i\pi/2},\\
+\hat B_2 &= \tfrac{1 + (-1)(-1) + 1 - 1}{2} = 1, &
+\hat B_3 &= \overline{\hat B_1} = -i = e^{-i\pi/2}.
+\end{aligned}
+\]
+Every magnitude is $1$ and both DC and Nyquist equal $+1$, so $B$ is \textbf{positive unitary}.
+With principal phases $\theta = (0, \pi/2, 0, -\pi/2)$, $\F\{B^x\} = (1, e^{i\frac{\pi}{2}x}, 1, e^{-i\frac{\pi}{2}x})$. Taking the inverse DFT:
+\[
+B^x_n = \frac{1}{4}\Bigl(1 + (-1)^n + 2\cos\!\bigl(\tfrac{\pi}{2}(x + n)\bigr)\Bigr).
+\]
+At $x = 1/2$, $\cos(\pi/4) = \sqrt{2}/2$, $\cos(3\pi/4) = -\sqrt{2}/2$, $\cos(5\pi/4) = -\sqrt{2}/2$, $\cos(7\pi/4) = \sqrt{2}/2$:
+\[
+B^{1/2} = \left(\frac{2 + \sqrt{2}}{4},\; -\frac{\sqrt{2}}{4},\; \frac{2 - \sqrt{2}}{4},\; \frac{\sqrt{2}}{4}\right) \approx (0.854,\; -0.354,\; 0.146,\; 0.354).
+\]
+Since $B^0 = (1, 0, 0, 0)$, the similarity to $B^0$ is simply the $0$-th component:
+\[
+\langle B^0, B^x\rangle = B^x_0 = \frac{1 + \cos(\frac{\pi}{2}x)}{2} = \cos^2\!\left(\frac{\pi x}{4}\right).
+\]
+\begin{marking}
+0.5: verification of $\F\{B\} = (1, i, 1, -i)$ and positive unitary. \ 1: exact $B^{1/2}$. \ 0.5: $\langle B^0, B^x\rangle = \frac{1+\cos(\pi x/2)}{2}$.
+\end{marking}
+\begin{trap}
+Dropping the $1/d = 1/4$ factor in the inverse DFT or in Parseval's identity, or confusing the DFT sign convention ($e^{-2\pi i kn/d}$ vs.\ $e^{+2\pi i kn/d}$, which swaps entries $1$ and $3$ of $B^{1/2}$).
+\end{trap}
+
+%=====================================================================
+\section*{Question 2 \hfill (4)}
+
+\ans{(a) [2]}
+Since $\F\{X^{x_1}\}_k = e^{i\theta_k x_1}$ and $\F\{X^{x_2}\}_k = e^{i\theta_k x_2}$, Parseval's identity gives
+\[
+\langle X^{x_1}, X^{x_2}\rangle
+= \frac{1}{d}\sum_{k=0}^{d-1} e^{i\theta_k x_1} e^{-i\theta_k x_2}
+= \frac{1}{d}\sum_{k=0}^{d-1} \cos\bigl(\theta_k (x_2 - x_1)\bigr)
+\]
+(imaginary parts cancel by conjugate symmetry). Taking the expectation over $\theta \sim \mathrm{Unif}(-\pi, \pi)$:
+\[
+\mathbb{E}\bigl[\langle X^{x_1}, X^{x_2}\rangle\bigr]
+= \frac{1}{2\pi}\int_{-\pi}^{\pi} \cos\bigl(\theta (x_2 - x_1)\bigr)\,d\theta
+= \frac{\sin\bigl(\pi(x_2 - x_1)\bigr)}{\pi(x_2 - x_1)} = \sinc(x_2 - x_1).
+\]
+Finite-$d$ fluctuations around $\sinc$ are the sample-mean error of $\approx d/2$ independent cosines and therefore shrink as $\mathbf{1/\sqrt{d}}$.
+\begin{marking}
+0.5: Parseval step reducing to sum of cosines. \ 1: uniform expectation integral giving $\sinc(x_2 - x_1)$. \ 0.5: fluctuations scale as $1/\sqrt{d}$.
+\end{marking}
+
+\ans{(b) [2]}
+For $S_h(x) = X^{x/h}$, $\langle S_h(1.5), S_h(q)\rangle \approx \sinc\!\bigl(\frac{q - 1.5}{h}\bigr)$:
+\begin{itemize}[itemsep=2pt]
+\item \textbf{Both curves} peak at $q = 1.5$ with height $1$, and have negative side lobes (first minima $\approx -0.22$).
+\item For \textbf{$h = 1$ (solid)}: first zeros at $q = 1.5 \pm 1 = \{0.5,\; 2.5\}$ (and subsequent zeros at $-0.5, 3.5, \dots$).
+\item For \textbf{$h = 2$ (dashed)}: stretched twice as wide; first zeros at $q = 1.5 \pm 2 = \{-0.5,\; 3.5\}$.
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=0.84\textwidth, height=5.0cm, xmin=-3, xmax=5, ymin=-0.32, ymax=1.08,
+  xlabel={$q$}, ylabel={$\langle S_h(1.5), S_h(q)\rangle$},
+  legend pos=north west, legend cell align=left]
+  \addplot[cA, very thick] table[x=q, y=ideal_h1] {pn6_data/sinc_lengthscale.dat};
+  \addplot[cD, very thick, dashed] table[x=q, y=ideal_h2] {pn6_data/sinc_lengthscale.dat};
+  \addplot[cA, thin, opacity=0.4] table[x=q, y=sim_h1] {pn6_data/sinc_lengthscale.dat};
+  \addplot[cD, thin, opacity=0.4] table[x=q, y=sim_h2] {pn6_data/sinc_lengthscale.dat};
+  \legend{{$h = 1$ (zeros at $0.5, 2.5$)}, {$h = 2$ (zeros at $-0.5, 3.5$)}, {$h=1$, $d=512$}, {$h=2$, $d=512$}}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\textbf{2-D SSP and decoding:} $S(x, y) = X^x \CC Y^y = \F^{-1}\{e^{i(\theta_X x + \theta_Y y)}\}$ for independent positive-unitary axis vectors $X, Y$ (with similarity $\approx \sinc(x'-x)\sinc(y'-y)$). Grid-search decoding evaluates the dot product $\langle \hat S, S(x, y)\rangle$ over a 2-D grid of candidate coordinates $(x, y)$ and returns the grid point $\arg\max_{(x,y)} \langle \hat S, S(x, y)\rangle$ that maximizes similarity.
+
+\begin{center}
+\includegraphics[width=0.88\textwidth]{pn6_data/ssp_2d_and_shift.png}
+\end{center}
+\begin{marking}
+1: sketch showing peak at $1.5$, negative lobes, $h=1$ zeros at $0.5, 2.5$, and $h=2$ zeros at $-0.5, 3.5$. \ 0.5: $S(x,y) = X^x \CC Y^y$. \ 0.5: grid-search dot product + argmax.
+\end{marking}
+\begin{trap}
+Drawing a Gaussian (no negative side lobes), or shrinking the width when $h = 2$ instead of widening it ($x/h$ divides by $h$, so larger $h$ means wider kernel).
+\end{trap}
+
+%=====================================================================
+\section*{Question 3 \hfill (4)}
+
+\ans{(a) [2]}
+In the Fourier domain, circular convolution is element-wise multiplication:
+\[
+\F\bigl\{S(x_1, y_1) \CC S(x_2, y_2)\bigr\}
+= e^{i(\theta_X x_1 + \theta_Y y_1)} \odot e^{i(\theta_X x_2 + \theta_Y y_2)}
+= e^{i(\theta_X (x_1 + x_2) + \theta_Y (y_1 + y_2))}
+= \F\bigl\{S(x_1 + x_2,\; y_1 + y_2)\bigr\}.
+\]
+Applying $\F^{-1}$ yields $S(x_1, y_1) \CC S(x_2, y_2) = S(x_1 + x_2, y_1 + y_2)$.
+
+\textbf{Path integration:} an agent can continuously update its spatial position vector from displacement/velocity inputs via binding \emph{without ever decoding back to $(x,y)$ coordinates and re-encoding}.
+\begin{marking}
+1.5: Fourier-domain proof (element-wise product adds exponents, apply $\F^{-1}$). \ 0.5: updates position directly without decode/re-encode.
+\end{marking}
+
+\ans{(b) [2]}
+\begin{itemize}[itemsep=2pt]
+\item[(i)] Unbinding $M$ with $\inv{\mathrm{CAT}}$:
+\[
+M \CC \inv{\mathrm{CAT}} = \frac{1}{\|M_0\|}\Bigl(\underbrace{(\mathrm{CAT}\CC\inv{\mathrm{CAT}})\CC S(2, 1)}_{\text{signal } \approx S(2,1)} + \underbrace{\mathrm{DOG}\CC\inv{\mathrm{CAT}}\CC S(-1,-2) + \mathrm{BIRD}\CC\inv{\mathrm{CAT}}\CC S(0,3)}_{\text{noise}}\Bigr).
+\]
+Since the three terms are nearly orthogonal unit vectors, $\|M_0\| \approx \sqrt{3}$, so the peak similarity at $(2, 1)$ is approximately $1/\sqrt{3} \approx 0.58$ (seed $556$ gives $0.63$).
+\item[(ii)] Bind the entire scene with $S(-1, 1)$:
+\[
+M_{\mathrm{shifted}} = M \CC S(-1, 1) = \frac{1}{\|M_0\|}\Bigl(\mathrm{CAT}\CC S(1, 2) + \mathrm{DOG}\CC S(-2, -1) + \mathrm{BIRD}\CC S(-1, 4)\Bigr).
+\]
+New coordinates: $\mathrm{CAT} \to (1, 2)$, $\mathrm{DOG} \to (-2, -1)$, $\mathrm{BIRD} \to (-1, 4)$.
+\item[(iii)] Error stays near $0$ (grid floor) at small $K$ because the true peak ($\approx 1/\sqrt{K}$) sits well above the background noise ($\sim 1/\sqrt{d}$), and then rises sharply once a spurious noise peak elsewhere in the grid exceeds $1/\sqrt{K}$ so $\arg\max$ jumps to a wrong location. Higher dimension ($d = 512$) lowers the noise floor by half relative to $d = 128$, pushing the failure threshold out to much larger $K$ ($K \gtrsim 25$ vs.\ $K \gtrsim 8$).
+\end{itemize}
+
+\begin{center}
+\includegraphics[width=0.95\textwidth]{pn6_data/scene_queries.png}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.7cm}, width=0.45\textwidth, height=4.6cm]
+\nextgroupplot[xmin=0, xmax=52, ymin=0, ymax=4.0, xlabel={number of objects $K$}, ylabel={mean decode error},
+  legend pos=north west, legend cell align=left]
+  \addplot[cD, very thick, mark=square*] table[x=K, y=err128] {pn6_data/scene_capacity.dat};
+  \addplot[cA, very thick, mark=*] table[x=K, y=err512] {pn6_data/scene_capacity.dat};
+  \legend{$d = 128$, $d = 512$}
+\nextgroupplot[xmin=0, xmax=52, ymin=0, ymax=0.85, xlabel={number of objects $K$}, ylabel={peak similarity},
+  legend pos=north east, legend cell align=left]
+  \addplot[cD, very thick, mark=square*] table[x=K, y=pk128] {pn6_data/scene_capacity.dat};
+  \addplot[cA, very thick, mark=*] table[x=K, y=pk512] {pn6_data/scene_capacity.dat};
+  \addplot[black, thick, dashed] table[x=K, y=theory_pk] {pn6_data/scene_capacity.dat};
+  \legend{$d = 128$, $d = 512$, $1/\sqrt{K}$}
+\end{groupplot}
+\end{tikzpicture}
+\end{center}
+
+\begin{marking}
+0.75: expansion with signal/noise named and peak $\approx 1/\sqrt{3}$. \ 0.5: $M\CC S(-1,1)$ and all three shifted coordinates. \ 0.75: sketch showing $d=128$ breaking down earlier than $d=512$, plus threshold/argmax explanation.
+\end{marking}
+
+%=====================================================================
+\section*{Question 4 \hfill (4)}
+
+\ans{(a) [2]}
+\begin{itemize}[itemsep=2pt]
+\item[(i)] \texttt{state} decodes to $(1.0, 2.0)$ and \texttt{shifted} decodes to $(1.5, 1.3)$ (seed $556$: peak $0.830 \to 0.711$). \texttt{shifted}'s peak similarity is lower because \texttt{state * shift} routes through a spiking circular-convolution network (computing element-wise Fourier products in neurons), which adds neural approximation noise and norm shrinkage on top of the error already in \texttt{state}.
+\item[(ii)] Decoding error hits the grid-resolution floor ($0.00$) very quickly (by $5$ neurons/dim in simulation) and stays flat, while peak similarity keeps climbing ($0.27 \to 0.45 \to 0.65 \to 0.87 \to 0.92$). This happens because decoded position is an $\arg\max$: once SNR is high enough that the true grid cell beats all neighbors and noise, argmax cannot improve further, whereas adding more neurons continues to reduce approximation noise ($\propto 1/\sqrt{N}$) and regularization shrinkage of $\|\hat S\|$, raising the raw dot product toward $1$.
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.7cm}, width=0.45\textwidth, height=4.6cm]
+\nextgroupplot[xmin=0, xmax=53, ymin=-0.01, ymax=0.14, xlabel={neurons per dimension}, ylabel={decode error},
+  title={Decode error saturates early}]
+  \addplot[cD, very thick, mark=square*] table[x=npd, y=err] {pn6_data/nengo_sweep.dat};
+\nextgroupplot[xmin=0, xmax=53, ymin=0.2, ymax=1.02, xlabel={neurons per dimension}, ylabel={similarity / norm},
+  title={Peak similarity \& $\|\hat S\|$ keep rising}, legend pos=south east, legend cell align=left]
+  \addplot[cA, very thick, mark=*] table[x=npd, y=peak] {pn6_data/nengo_sweep.dat};
+  \addplot[cC, very thick, dashed, mark=triangle*] table[x=npd, y=norm] {pn6_data/nengo_sweep.dat};
+  \legend{peak similarity, $\|\hat S\|$}
+\end{groupplot}
+\end{tikzpicture}
+\end{center}
+\begin{marking}
+0.75: $(1, 2)$ and $(1.5, 1.3)$ + neural cconv adds noise/shrinkage. \ 0.5: sketch showing flat-zero error vs.\ rising peak similarity. \ 0.75: argmax floor vs.\ continuing noise/shrinkage reduction.
+\end{marking}
+
+\ans{(b) [2]}
+\textbf{Place cells vs.\ random encoders:} With SSP encoders $e_i = S(x_i, y_i)$, neuron $i$'s input drive is $\langle e_i, S(x, y)\rangle \approx \sinc(x - x_i)\,\sinc(y - y_i)$, which peaks at $1$ at $(x_i, y_i)$ and drops near $0$ elsewhere. Raising the LIF intercept (e.g.\ $0.2$--$0.8$) silences the ripples away from $(x_i, y_i)$, leaving a single compact firing blob --- a \textbf{place field}. Default random unit encoders have unstructured dot products of std $1/\sqrt{d}$ across the entire arena, so neurons either stay silent (high intercept) or fire broadly everywhere with no localized field.
+
+\textbf{HexSSPs and grid cells:} HexSSPs place rows of the frequency matrix $A$ (in $S(\vec x) = \F^{-1}\{e^{iA\vec x}\}$) at the vertices of an equilateral triangle: three equal-length wave vectors $\vec k_1, \vec k_2, \vec k_3$ at $120^\circ$ with $\sum_{j=1}^3 \vec k_j = \vec 0$, whose real interference pattern $2\sum_{j=1}^3 \cos(\vec k_j\cdot\vec x)$ tiles the plane in a hexagonal \textbf{grid-cell} lattice. Adding \emph{rotated} copies reinforces the central peak while smearing off-center peaks into concentric rings; adding \emph{scaled} copies damps those surrounding rings, giving a smoother, lower-sidelobe, more noise-robust kernel than a RandSSP.
+
+\begin{center}
+\includegraphics[width=0.94\textwidth]{pn6_data/place_vs_random_encoders.png}
+\end{center}
+\begin{center}
+\includegraphics[width=0.94\textwidth]{pn6_data/hex_ssp_kernels.png}
+\end{center}
+\begin{marking}
+1: SSP encoders $\to \sinc$ drive + raised intercept gives place fields, contrasted with random encoders. \ 1: 3 equal-length wave vectors at $120^\circ$ ($\sum \vec k_j = 0$) $\to$ hexagonal grid cells; rotations + scales suppress rings and give smoother kernels than RandSSPs.
+\end{marking}
+
+%=====================================================================
+\section*{Question 5 \hfill (4)}
+
+\ans{(a) [2]}
+A standard KDE requires $\mathbf{\mathcal{O}(n)}$ \textbf{memory} (storing all $n$ samples) and $\mathbf{\mathcal{O}(n)}$ \textbf{query time} (evaluating $n$ kernels). Because the SSP kernel factors as a dot product, all $n$ samples sum into one $d$-D vector $M_{X,n}$, cutting both memory and query time to $\mathbf{\mathcal{O}(1)}$ \textbf{in $n$} (cost depends only on $d$).
+
+$\hat f_{\mathrm{FIE}}$ is a \textbf{quasi-kernel} estimator because the induced $\sinc$ kernel takes negative values, so $\hat f_{\mathrm{FIE}}(x)$ can dip below $0$ in the tails/valleys. Glad's correction is
+\[
+f_X(x) \approx \max\!\bigl\{0,\; X^{x/h}\cdot M_{X,n} - \xi\bigr\},
+\]
+where $\xi \in \mathbb{R}$ is chosen so that $\int_{-\infty}^{\infty} \max\{0, \hat f_{\mathrm{FIE}}(x) - \xi\}\,dx = 1$. This is mathematically a \textbf{ReLU neuron} $\operatorname{ReLU}(\mathbf w\cdot\mathbf z + b)$ with bias $b = -\xi$.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=0.82\textwidth, height=4.8cm, xmin=-4.5, xmax=4.5, ymin=-0.10, ymax=0.55,
+  xlabel={$x$}, ylabel={density},
+  legend pos=north east, legend cell align=left]
+  \addplot[black, thick, dotted] table[x=x, y=true] {pn6_data/prob_fie.dat};
+  \addplot[cA, very thick] table[x=x, y=fie] {pn6_data/prob_fie.dat};
+  \addplot[cD, very thick, dashed] table[x=x, y=corr] {pn6_data/prob_fie.dat};
+  \addplot[gray, thin] coordinates {(-4.5,0) (4.5,0)};
+  \legend{true bimodal PDF, raw SSP FIE (negative ripples), ReLU-corrected ($\int = 1$)}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{marking}
+0.5: KDE $\mathcal{O}(n)$ vs.\ SSP $\mathcal{O}(1)$ in both memory and time. \ 0.5: quasi-kernel because $\sinc$ goes negative. \ 0.5: ReLU correction formula, role of $\xi$, named as ReLU. \ 0.5: sketch with bimodal peaks, negative ripples on raw FIE, non-negative clipped dashed curve.
+\end{marking}
+
+\ans{(b) [2]}
+\begin{itemize}[itemsep=2pt]
+\item[(i)] \textbf{Conditioning = unbinding:} unbind the joint bundle with $Y^{-y_0/h} = \inv{Y^{y_0/h}}$:
+\[
+f(X = x \mid Y = y_0) \propto X^{x/h} \cdot \Bigl(M_{XY,n} \CC Y^{-y_0/h}\Bigr)
+\]
+(divided by a normalization constant $\eta$ to integrate to $1$).
+\item[(ii)] \textbf{Marginalization = fixed linear circulant map:} integrating the joint query over $y \in \mathcal{Y}$ pulls the integral inside the binding/dot product:
+\[
+\begin{aligned}
+f_X(x) &\propto \int_{\mathcal{Y}} \bigl(X^{x/h} \CC Y^{y/h}\bigr) \cdot M_{XY,n}\,dy
+= \bigl(X^{x/h} \CC \Phi_Y\bigr) \cdot M_{XY,n}\\
+&= \bigl(\Circ(\Phi_Y)\, X^{x/h}\bigr)^T M_{XY,n}
+= X^{x/h} \cdot \bigl(\Circ(\Phi_Y)^T M_{XY,n}\bigr).
+\end{aligned}
+\]
+Because $\Phi_Y = \int_{\mathcal{Y}} Y^{y/h}\,dy$ is a fixed, precomputed vector, $\Circ(\Phi_Y)^T$ is a single constant $d\times d$ matrix: applying it to $M_{XY,n}$ is a fixed linear connection transform in Nengo and requires \textbf{zero extra neurons} (no circular-convolution population).
+\end{itemize}
+\begin{marking}
+0.75: conditioning expression and named as unbinding. \ 0.75: circulant-transpose derivation. \ 0.5: $\Phi_Y$ is fixed $\implies \Circ(\Phi_Y)^T$ is a linear transform needing no extra neurons.
+\end{marking}
+\begin{trap}
+Forgetting the transpose on $\Circ(\Phi_Y)^T$ when moving the circulant matrix across the dot product, or claiming marginalization needs a nonlinear binding network.
+\end{trap}
+
+%=====================================================================
+\section*{Bonus Question 1 \hfill (2)}
+
+\ans{(a) [1]}
+Since $\F^{-1}$ is linear and independent of $t$, differentiate directly in Fourier space:
+\[
+\begin{aligned}
+\frac{dS}{dt}
+&= \F^{-1}\!\left\{\frac{d}{dt}\, e^{i\bigl(\theta_X x(t) + \theta_Y y(t)\bigr)}\right\}
+= \F^{-1}\!\left\{\Bigl(\frac{dx}{dt}\, i\theta_X + \frac{dy}{dt}\, i\theta_Y\Bigr) \odot e^{i\bigl(\theta_X x(t) + \theta_Y y(t)\bigr)}\right\}\\
+&= \left(\frac{dx}{dt}\ln X + \frac{dy}{dt}\ln Y\right) \CC S,
+\end{aligned}
+\]
+where $\ln X \equiv \F^{-1}\{i\theta_X\}$ and $\ln Y \equiv \F^{-1}\{i\theta_Y\}$ (element-wise product in Fourier space becomes circular convolution in vector space).
+
+\ans{(b) [1]}
+\begin{itemize}[itemsep=2pt]
+\item \textbf{Constant velocity $(\dot x, \dot y)$:} the vector $v = \dot x \ln X + \dot y \ln Y$ is fixed, so $\dot S = \Circ(v)\, S$ is a \emph{linear} autonomous dynamical system $\dot S = A S$ with $A = \Circ(v)$. In Nengo this needs only a single recurrent ensemble with fixed linear transform $A' = \tau A + I$ --- \textbf{no extra nonlinear population}.
+\item \textbf{Time-varying represented velocity $(\dot x(t), \dot y(t))$:} now the right-hand side multiplies represented scalars $\dot x(t), \dot y(t)$ by the represented state $S(t)$ (bilinear in velocity and $S$). This requires an intermediate \textbf{nonlinear population} (e.g.\ computing the products $\dot x \cdot (\ln X \CC S)$ and $\dot y \cdot (\ln Y \CC S)$, or a circular-convolution network) to drive the recurrent update.
+\end{itemize}
+\begin{marking}
+1: clean Fourier differentiation + explicit $\ln X = \F^{-1}\{i\theta_X\}$, $\ln Y = \F^{-1}\{i\theta_Y\}$. \ 1: constant velocity $\to$ fixed linear recurrent transform $A' = \tau\Circ(v)+I$; time-varying represented velocity $\to$ bilinear, requires nonlinear population.
+\end{marking}
+
+\end{document}
